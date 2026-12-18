@@ -1,0 +1,46 @@
+version: "2"
+
+run:
+  timeout: 3m
+
+linters:
+  default: standard
+  enable:
+    - depguard
+    - errcheck
+    - unused
+  settings:
+    depguard:
+      rules:
+        domain-no-outward-deps:
+          files:
+            - "**/internal/domain/**"
+          deny:
+            - pkg: "github.com/crankyDino/headhunter/api/internal/application"
+              desc: "domain must not depend on application (see docs/adr/0001-clean-architecture.md)"
+            - pkg: "github.com/crankyDino/headhunter/api/internal/infrastructure"
+              desc: "domain must not depend on infrastructure (see docs/adr/0001-clean-architecture.md)"
+            - pkg: "github.com/crankyDino/headhunter/api/internal/interfaces"
+              desc: "domain must not depend on interfaces (see docs/adr/0001-clean-architecture.md)"
+        application-no-infra-or-interfaces:
+          files:
+            - "**/internal/application/**"
+          deny:
+            - pkg: "github.com/crankyDino/headhunter/api/internal/infrastructure"
+              desc: "application must depend only on domain interfaces, never concrete infrastructure (see docs/adr/0001-clean-architecture.md)"
+            - pkg: "github.com/crankyDino/headhunter/api/internal/interfaces"
+              desc: "application must not depend on interfaces (see docs/adr/0001-clean-architecture.md)"
+        infrastructure-no-app-or-interfaces:
+          files:
+            - "**/internal/infrastructure/**"
+          deny:
+            - pkg: "github.com/crankyDino/headhunter/api/internal/application"
+              desc: "infrastructure must not depend on application (see docs/adr/0001-clean-architecture.md)"
+            - pkg: "github.com/crankyDino/headhunter/api/internal/interfaces"
+              desc: "infrastructure must not depend on interfaces (see docs/adr/0001-clean-architecture.md)"
+        interfaces-no-direct-infra:
+          files:
+            - "**/internal/interfaces/**"
+          deny:
+            - pkg: "github.com/crankyDino/headhunter/api/internal/infrastructure"
+              desc: "interfaces must go through the mediator/application layer, never call infrastructure directly (see docs/adr/0001-clean-architecture.md)"

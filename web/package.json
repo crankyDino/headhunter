@@ -1,0 +1,9 @@
+{
+  "name": "@headhunter/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "bun test",
+    "lint": "echo 'web lint: svelte/eslint config lands with Slice 8 (dashboard)' "
+  }
+}

@@ -1,0 +1,37 @@
+// Package config loads runtime configuration from the environment.
+// It is the only package allowed to read os.Getenv directly outside of
+// cmd/server/main.go.
+package config
+
+import (
+	"fmt"
+	"os"
+)
+
+// Config holds every environment-derived setting the API needs at startup.
+type Config struct {
+	// Port the HTTP server listens on.
+	Port string
+	// DatabaseURL is the Supabase Postgres connection string (service role).
+	// It is never logged.
+	DatabaseURL string
+}
+
+// Load reads configuration from the environment, applying defaults where
+// the spec allows one. It does not validate DatabaseURL's presence: callers
+// that need the database (anything beyond /healthz) must check for
+// themselves, since the API can serve /healthz without a database.
+func Load() (Config, error) {
+	port := os.Getenv("API_PORT")
+	if port == "" {
+		port = "8080"
+	}
+	cfg := Config{
+		Port:        port,
+		DatabaseURL: os.Getenv("DATABASE_URL"),
+	}
+	if cfg.Port == "" {
+		return Config{}, fmt.Errorf("config: API_PORT resolved empty")
+	}
+	return cfg, nil
+}

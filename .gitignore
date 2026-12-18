@@ -1,0 +1,27 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# scratch / working tickets (ephemeral; distilled into docs/ on close-out)
+.scratch/
+
+# Go
+/api/bin/
+*.exe
+*.test
+*.out
+
+# Bun / Node
+node_modules/
+web/node_modules/
+workers/node_modules/
+bun.lockb
+
+# build artifacts
+dist/
+build/
+
+# OS / editor
+.DS_Store
+*.swp

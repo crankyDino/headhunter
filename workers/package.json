@@ -1,0 +1,9 @@
+{
+  "name": "@headhunter/workers",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "bun test",
+    "lint": "echo 'workers lint: eslint config lands with Slice 6 (first source adapter)'"
+  }
+}

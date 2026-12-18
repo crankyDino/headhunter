@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [bmo]
+  pull_request:
+    branches: [master]
+
+jobs:
+  api:
+    name: api (test + lint)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+          check-latest: true
+      - name: go vet
+        working-directory: api
+        run: go vet ./...
+      - name: go test
+        working-directory: api
+        run: go test ./... -race -count=1
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@v6
+        with:
+          working-directory: api
+          version: latest
+
+  web:
+    name: web (test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: bun test
+        working-directory: web
+        run: bun test
+
+  workers:
+    name: workers (test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - name: bun test
+        working-directory: workers
+        run: bun test

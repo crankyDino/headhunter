@@ -1,0 +1,32 @@
+// Package httpapi is the interfaces layer: HTTP handlers and the router.
+// Handlers call the mediator only; they never import application or
+// infrastructure concrete types directly (see ADR-0001, ADR-0002).
+package httpapi
+
+import (
+	"encoding/json"
+	"net/http"
+
+	"github.com/crankyDino/headhunter/api/internal/application/ping"
+	"github.com/crankyDino/headhunter/api/internal/platform/mediator"
+)
+
+// NewRouter builds the HTTP router for the API, wired against the given
+// mediator. This is called once from the composition root (cmd/server).
+func NewRouter(m *mediator.Mediator) http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /healthz", healthzHandler(m))
+	return mux
+}
+
+func healthzHandler(m *mediator.Mediator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		resp, err := mediator.Send[ping.Query, ping.Response](r.Context(), m, ping.Query{})
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(resp)
+	}
+}
