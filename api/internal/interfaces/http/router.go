@@ -8,14 +8,22 @@ import (
 	"net/http"
 
 	"github.com/crankyDino/headhunter/api/internal/application/ping"
+	"github.com/crankyDino/headhunter/api/internal/domain"
 	"github.com/crankyDino/headhunter/api/internal/platform/mediator"
 )
 
 // NewRouter builds the HTTP router for the API, wired against the given
-// mediator. This is called once from the composition root (cmd/server).
-func NewRouter(m *mediator.Mediator) http.Handler {
+// mediator and TokenVerifier. This is called once from the composition
+// root (cmd/server).
+func NewRouter(m *mediator.Mediator, verifier domain.TokenVerifier) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", healthzHandler(m))
+
+	auth := RequireAuth(verifier)
+	mux.Handle("POST /cvs", auth(createCVHandler(m)))
+	mux.Handle("GET /cvs", auth(listCVsHandler(m)))
+	mux.Handle("GET /cvs/{id}", auth(getCVHandler(m)))
+
 	return mux
 }
 

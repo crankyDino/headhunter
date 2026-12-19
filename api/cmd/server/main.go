@@ -4,11 +4,15 @@
 package main
 
 import (
+	"context"
 	"log"
 	"net/http"
 
+	appcv "github.com/crankyDino/headhunter/api/internal/application/cv"
 	"github.com/crankyDino/headhunter/api/internal/application/ping"
+	"github.com/crankyDino/headhunter/api/internal/infrastructure/auth"
 	"github.com/crankyDino/headhunter/api/internal/infrastructure/config"
+	"github.com/crankyDino/headhunter/api/internal/infrastructure/db"
 	httpapi "github.com/crankyDino/headhunter/api/internal/interfaces/http"
 	"github.com/crankyDino/headhunter/api/internal/platform/mediator"
 )
@@ -18,11 +22,30 @@ func main() {
 	if err != nil {
 		log.Fatalf("config: %v", err)
 	}
+	if cfg.DatabaseURL == "" {
+		log.Fatalf("config: DATABASE_URL is required")
+	}
+	if cfg.SupabaseJWTSecret == "" {
+		log.Fatalf("config: SUPABASE_JWT_SECRET is required")
+	}
+
+	ctx := context.Background()
+	pool, err := db.NewPool(ctx, cfg.DatabaseURL)
+	if err != nil {
+		log.Fatalf("db: %v", err)
+	}
+	defer pool.Close()
+
+	cvRepo := db.NewCVRepository(pool)
+	verifier := auth.NewHS256Verifier(cfg.SupabaseJWTSecret)
 
 	m := mediator.New()
 	mediator.Register[ping.Query, ping.Response](m, ping.Handler{})
+	mediator.Register[appcv.CreateCommand, appcv.CreateResponse](m, appcv.CreateHandler{Repo: cvRepo})
+	mediator.Register[appcv.ListQuery, appcv.ListResponse](m, appcv.ListHandler{Repo: cvRepo})
+	mediator.Register[appcv.GetQuery, appcv.GetResponse](m, appcv.GetHandler{Repo: cvRepo})
 
-	router := httpapi.NewRouter(m)
+	router := httpapi.NewRouter(m, verifier)
 
 	addr := ":" + cfg.Port
 	log.Printf("headhunter api listening on %s", addr)
