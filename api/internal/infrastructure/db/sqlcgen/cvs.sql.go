@@ -11,6 +11,18 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const countCVsForUser = `-- name: CountCVsForUser :one
+select count(*) from cvs
+where user_id = $1
+`
+
+func (q *Queries) CountCVsForUser(ctx context.Context, userID pgtype.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countCVsForUser, userID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createCV = `-- name: CreateCV :one
 
 insert into cvs (user_id, label, is_master, data)
@@ -22,7 +34,7 @@ type CreateCVParams struct {
 	UserID   pgtype.UUID `json:"user_id"`
 	Label    string      `json:"label"`
 	IsMaster bool        `json:"is_master"`
-	Data     []byte      `json:"data"`
+	Data     string      `json:"data"`
 }
 
 // Every query here is scoped by user_id explicitly, even though RLS also
@@ -52,7 +64,7 @@ func (q *Queries) CreateCV(ctx context.Context, arg CreateCVParams) (Cv, error) 
 	return i, err
 }
 
-const deleteCV = `-- name: DeleteCV :exec
+const deleteCV = `-- name: DeleteCV :execrows
 delete from cvs
 where id = $1 and user_id = $2
 `
@@ -62,9 +74,12 @@ type DeleteCVParams struct {
 	UserID pgtype.UUID `json:"user_id"`
 }
 
-func (q *Queries) DeleteCV(ctx context.Context, arg DeleteCVParams) error {
-	_, err := q.db.Exec(ctx, deleteCV, arg.ID, arg.UserID)
-	return err
+func (q *Queries) DeleteCV(ctx context.Context, arg DeleteCVParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteCV, arg.ID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const getCVByID = `-- name: GetCVByID :one
@@ -152,4 +167,17 @@ func (q *Queries) UpdateCVLabel(ctx context.Context, arg UpdateCVLabelParams) (C
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const userHasMasterCV = `-- name: UserHasMasterCV :one
+select exists(
+    select 1 from cvs where user_id = $1 and is_master
+)
+`
+
+func (q *Queries) UserHasMasterCV(ctx context.Context, userID pgtype.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, userHasMasterCV, userID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }

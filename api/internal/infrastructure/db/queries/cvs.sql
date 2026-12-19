@@ -26,6 +26,15 @@ set label = $3, updated_at = now()
 where id = $1 and user_id = $2
 returning *;
 
--- name: DeleteCV :exec
+-- name: DeleteCV :execrows
 delete from cvs
 where id = $1 and user_id = $2;
+
+-- name: CountCVsForUser :one
+select count(*) from cvs
+where user_id = $1;
+
+-- name: UserHasMasterCV :one
+select exists(
+    select 1 from cvs where user_id = $1 and is_master
+);

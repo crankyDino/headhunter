@@ -5,6 +5,8 @@ import (
 	"regexp"
 	"testing"
 
+	"github.com/google/uuid"
+
 	"github.com/crankyDino/headhunter/api/internal/domain"
 )
 
@@ -21,6 +23,7 @@ var (
 func adversarialCVs() []domain.CV {
 	return []domain.CV{
 		{
+			ID:      uuid.New(),
 			Contact: domain.Contact{Name: "A", Email: "a@example.com", Phone: "+27821234567", Address: "1 Road"},
 			Summary: "Reach me at ashley@example.com or 082 123 4567 if you have questions.",
 			Experience: []domain.ExperienceEntry{
@@ -33,6 +36,7 @@ func adversarialCVs() []domain.CV {
 			References: []domain.Reference{{Name: "Jane", Contact: "jane@example.com"}},
 		},
 		{
+			ID:      uuid.New(),
 			Summary: "ID Number 9202204800083 for background check purposes.",
 		},
 	}

@@ -1,6 +1,12 @@
 package domain
 
-import "regexp"
+import (
+	"context"
+	"errors"
+	"regexp"
+
+	"github.com/google/uuid"
+)
 
 // freeTextPIIPatterns catches contact details that leaked into prose
 // (a user's own summary or bullet text) rather than the structured Contact
@@ -25,6 +31,10 @@ func redactFreeText(s string) string {
 // AGENTS.md rule 4. EE status, if a user insists on keeping it, is a
 // separate consented field handled outside this type, never included here.
 type CV struct {
+	// ID is the persisted identity. Zero value (uuid.Nil) for a CV not yet
+	// created — callers pass a CV without an ID to CVRepository.Create and
+	// get one back with it populated.
+	ID         uuid.UUID
 	Label      string
 	IsMaster   bool
 	Contact    Contact
@@ -35,6 +45,37 @@ type CV struct {
 	// References are optional, never scraped, used only to render the CV —
 	// never sent to the LLM. See StripForLLM.
 	References []Reference
+}
+
+// Sentinel errors CVRepository implementations must return so callers
+// (mediator handlers, HTTP layer) can distinguish these cases from a
+// generic failure without depending on infrastructure-specific error types.
+var (
+	// ErrCVNotFound is returned when no CV matches the given id AND userID
+	// together — this covers both "doesn't exist" and "belongs to someone
+	// else" identically, so a 404 never leaks whether a CV exists for
+	// another user (see AGENTS.md rule 3).
+	ErrCVNotFound = errors.New("domain: cv not found")
+	// ErrCVLimitReached is returned when a user already has the maximum of
+	// 1 master + 4 supplementary CVs (5 total) and attempts to create
+	// another — see the spec's CV model decision.
+	ErrCVLimitReached = errors.New("domain: cv limit reached (1 master + 4 supplementary)")
+	// ErrMultipleMasterCVs is returned when a user already has a master CV
+	// and attempts to create or mark a second one as master.
+	ErrMultipleMasterCVs = errors.New("domain: user already has a master cv")
+)
+
+// CVRepository is the seam infrastructure implements and application use
+// cases depend on (via this interface, never the concrete type — see
+// ADR-0001). Every method takes userID explicitly: the service role
+// connection bypasses RLS, so this is the only thing standing between one
+// user's CVs and another's (ADR-0003, AGENTS.md rule 3).
+type CVRepository interface {
+	Create(ctx context.Context, userID uuid.UUID, cv CV) (CV, error)
+	Get(ctx context.Context, userID, id uuid.UUID) (CV, error)
+	List(ctx context.Context, userID uuid.UUID) ([]CV, error)
+	UpdateLabel(ctx context.Context, userID, id uuid.UUID, label string) (CV, error)
+	Delete(ctx context.Context, userID, id uuid.UUID) error
 }
 
 // Contact holds identifying information. Every field here is stripped

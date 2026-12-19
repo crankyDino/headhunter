@@ -17,7 +17,7 @@ type Cv struct {
 	UserID    pgtype.UUID        `json:"user_id"`
 	Label     string             `json:"label"`
 	IsMaster  bool               `json:"is_master"`
-	Data      []byte             `json:"data"`
+	Data      string             `json:"data"`
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
 }
