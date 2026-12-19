@@ -28,3 +28,60 @@ create table if not exists cvs (
     created_at      timestamptz not null default now(),
     updated_at      timestamptz not null default now()
 );
+
+-- Mirrors supabase/migrations/0002_roles_and_feed.sql
+create type remote_type as enum ('remote', 'hybrid', 'onsite', 'unknown');
+
+create table if not exists roles (
+    id      uuid primary key default gen_random_uuid(),
+    slug    text not null unique,
+    label   text not null
+);
+
+create table if not exists listings (
+    id              uuid primary key default gen_random_uuid(),
+    source          text not null,
+    external_id     text not null,
+    job_key         text not null,
+    title           text not null,
+    company         text not null,
+    location        text not null default '',
+    remote_type     remote_type not null default 'unknown',
+    description     text not null default '',
+    salary_min      integer,
+    salary_max      integer,
+    closing_date    date,
+    posted_at       timestamptz,
+    url             text not null,
+    created_at      timestamptz not null default now(),
+    updated_at      timestamptz not null default now()
+);
+
+create table if not exists listing_roles (
+    listing_id  uuid not null references listings(id) on delete cascade,
+    role_id     uuid not null references roles(id) on delete cascade,
+    primary key (listing_id, role_id)
+);
+
+create table if not exists search_profiles (
+    id              uuid primary key default gen_random_uuid(),
+    user_id         uuid not null references auth.users(id) on delete cascade,
+    name            text not null,
+    role_slugs      text[] not null default '{}',
+    location        text not null default '',
+    remote_types    text[] not null default '{}', -- see migration 0003
+    min_salary      integer,
+    keywords        text[] not null default '{}',
+    exclusions      text[] not null default '{}',
+    created_at      timestamptz not null default now(),
+    updated_at      timestamptz not null default now()
+);
+
+create table if not exists user_feed (
+    id                  uuid primary key default gen_random_uuid(),
+    user_id             uuid not null references auth.users(id) on delete cascade,
+    search_profile_id   uuid not null references search_profiles(id) on delete cascade,
+    listing_id          uuid not null references listings(id) on delete cascade,
+    salary_flagged      boolean not null default false,
+    created_at          timestamptz not null default now()
+);
