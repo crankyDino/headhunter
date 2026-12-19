@@ -1,0 +1,20 @@
+version: "2"
+sql:
+  - engine: "postgresql"
+    queries: "internal/infrastructure/db/queries"
+    schema: "internal/infrastructure/db/schema.sql"
+    gen:
+      go:
+        package: "sqlcgen"
+        out: "internal/infrastructure/db/sqlcgen"
+        sql_package: "pgx/v5"
+        emit_json_tags: true
+        overrides:
+          # Map jsonb to a plain Go string, not sqlc/pgx's default []byte.
+          # Under QueryExecModeSimpleProtocol (required for Supabase's
+          # transaction-pooled connections — see pool.go), pgx encodes a
+          # []byte parameter as bytea, bypassing Postgres' normal text ->
+          # jsonb coercion and failing with "invalid input syntax for type
+          # json". A Go string is sent as plain text and casts correctly.
+          - db_type: "jsonb"
+            go_type: "string"

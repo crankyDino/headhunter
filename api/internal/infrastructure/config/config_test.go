@@ -34,3 +34,15 @@ func TestLoad_UsesExplicitPortAndDatabaseURL(t *testing.T) {
 		t.Fatalf("got DatabaseURL %q, want %q", cfg.DatabaseURL, "postgresql://example")
 	}
 }
+
+func TestLoad_ReadsSupabaseJWTSecret(t *testing.T) {
+	t.Setenv("SUPABASE_JWT_SECRET", "shh-its-a-secret")
+
+	cfg, err := config.Load()
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.SupabaseJWTSecret != "shh-its-a-secret" {
+		t.Fatalf("got SupabaseJWTSecret %q, want it read from the environment", cfg.SupabaseJWTSecret)
+	}
+}

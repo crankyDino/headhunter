@@ -15,7 +15,7 @@ func TestHealthz_ReturnsOKAndPong(t *testing.T) {
 	m := mediator.New()
 	mediator.Register[ping.Query, ping.Response](m, ping.Handler{})
 
-	router := httpapi.NewRouter(m)
+	router := httpapi.NewRouter(m, fakeVerifier{})
 	req := httptest.NewRequest(http.MethodGet, "/healthz", nil)
 	rec := httptest.NewRecorder()
 
@@ -33,7 +33,7 @@ func TestHealthz_WrongMethod_ReturnsMethodNotAllowed(t *testing.T) {
 	m := mediator.New()
 	mediator.Register[ping.Query, ping.Response](m, ping.Handler{})
 
-	router := httpapi.NewRouter(m)
+	router := httpapi.NewRouter(m, fakeVerifier{})
 	req := httptest.NewRequest(http.MethodPost, "/healthz", nil)
 	rec := httptest.NewRecorder()
 

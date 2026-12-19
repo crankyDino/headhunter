@@ -15,6 +15,10 @@ type Config struct {
 	// DatabaseURL is the Supabase Postgres connection string (service role).
 	// It is never logged.
 	DatabaseURL string
+	// SupabaseJWTSecret is the project's JWT shared secret, used to verify
+	// bearer tokens on protected endpoints (see
+	// internal/infrastructure/auth.HS256Verifier). Never logged.
+	SupabaseJWTSecret string
 }
 
 // Load reads configuration from the environment, applying defaults where
@@ -27,8 +31,9 @@ func Load() (Config, error) {
 		port = "8080"
 	}
 	cfg := Config{
-		Port:        port,
-		DatabaseURL: os.Getenv("DATABASE_URL"),
+		Port:              port,
+		DatabaseURL:       os.Getenv("DATABASE_URL"),
+		SupabaseJWTSecret: os.Getenv("SUPABASE_JWT_SECRET"),
 	}
 	if cfg.Port == "" {
 		return Config{}, fmt.Errorf("config: API_PORT resolved empty")
