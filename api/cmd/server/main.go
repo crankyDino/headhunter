@@ -10,6 +10,7 @@ import (
 
 	appcv "github.com/crankyDino/headhunter/api/internal/application/cv"
 	"github.com/crankyDino/headhunter/api/internal/application/ping"
+	appsp "github.com/crankyDino/headhunter/api/internal/application/searchprofile"
 	"github.com/crankyDino/headhunter/api/internal/infrastructure/auth"
 	"github.com/crankyDino/headhunter/api/internal/infrastructure/config"
 	"github.com/crankyDino/headhunter/api/internal/infrastructure/db"
@@ -37,6 +38,7 @@ func main() {
 	defer pool.Close()
 
 	cvRepo := db.NewCVRepository(pool)
+	spRepo := db.NewSearchProfileRepository(pool)
 	verifier := auth.NewHS256Verifier(cfg.SupabaseJWTSecret)
 
 	m := mediator.New()
@@ -44,6 +46,11 @@ func main() {
 	mediator.Register[appcv.CreateCommand, appcv.CreateResponse](m, appcv.CreateHandler{Repo: cvRepo})
 	mediator.Register[appcv.ListQuery, appcv.ListResponse](m, appcv.ListHandler{Repo: cvRepo})
 	mediator.Register[appcv.GetQuery, appcv.GetResponse](m, appcv.GetHandler{Repo: cvRepo})
+	mediator.Register[appsp.CreateCommand, appsp.CreateResponse](m, appsp.CreateHandler{Repo: spRepo})
+	mediator.Register[appsp.ListQuery, appsp.ListResponse](m, appsp.ListHandler{Repo: spRepo})
+	mediator.Register[appsp.GetQuery, appsp.GetResponse](m, appsp.GetHandler{Repo: spRepo})
+	mediator.Register[appsp.UpdateCommand, appsp.UpdateResponse](m, appsp.UpdateHandler{Repo: spRepo})
+	mediator.Register[appsp.DeleteCommand, appsp.DeleteResponse](m, appsp.DeleteHandler{Repo: spRepo})
 
 	router := httpapi.NewRouter(m, verifier)
 

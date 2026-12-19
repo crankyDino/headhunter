@@ -5,8 +5,55 @@
 package sqlcgen
 
 import (
+	"database/sql/driver"
+	"fmt"
+
 	"github.com/jackc/pgx/v5/pgtype"
 )
+
+type RemoteType string
+
+const (
+	RemoteTypeRemote  RemoteType = "remote"
+	RemoteTypeHybrid  RemoteType = "hybrid"
+	RemoteTypeOnsite  RemoteType = "onsite"
+	RemoteTypeUnknown RemoteType = "unknown"
+)
+
+func (e *RemoteType) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = RemoteType(s)
+	case string:
+		*e = RemoteType(s)
+	default:
+		return fmt.Errorf("unsupported scan type for RemoteType: %T", src)
+	}
+	return nil
+}
+
+type NullRemoteType struct {
+	RemoteType RemoteType `json:"remote_type"`
+	Valid      bool       `json:"valid"` // Valid is true if RemoteType is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullRemoteType) Scan(value interface{}) error {
+	if value == nil {
+		ns.RemoteType, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.RemoteType.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullRemoteType) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.RemoteType), nil
+}
 
 type AuthUser struct {
 	ID pgtype.UUID `json:"id"`
@@ -20,4 +67,57 @@ type Cv struct {
 	Data      string             `json:"data"`
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+}
+
+type Listing struct {
+	ID          pgtype.UUID        `json:"id"`
+	Source      string             `json:"source"`
+	ExternalID  string             `json:"external_id"`
+	JobKey      string             `json:"job_key"`
+	Title       string             `json:"title"`
+	Company     string             `json:"company"`
+	Location    string             `json:"location"`
+	RemoteType  RemoteType         `json:"remote_type"`
+	Description string             `json:"description"`
+	SalaryMin   pgtype.Int4        `json:"salary_min"`
+	SalaryMax   pgtype.Int4        `json:"salary_max"`
+	ClosingDate pgtype.Date        `json:"closing_date"`
+	PostedAt    pgtype.Timestamptz `json:"posted_at"`
+	Url         string             `json:"url"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+}
+
+type ListingRole struct {
+	ListingID pgtype.UUID `json:"listing_id"`
+	RoleID    pgtype.UUID `json:"role_id"`
+}
+
+type Role struct {
+	ID    pgtype.UUID `json:"id"`
+	Slug  string      `json:"slug"`
+	Label string      `json:"label"`
+}
+
+type SearchProfile struct {
+	ID          pgtype.UUID        `json:"id"`
+	UserID      pgtype.UUID        `json:"user_id"`
+	Name        string             `json:"name"`
+	RoleSlugs   []string           `json:"role_slugs"`
+	Location    string             `json:"location"`
+	RemoteTypes []string           `json:"remote_types"`
+	MinSalary   pgtype.Int4        `json:"min_salary"`
+	Keywords    []string           `json:"keywords"`
+	Exclusions  []string           `json:"exclusions"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+}
+
+type UserFeed struct {
+	ID              pgtype.UUID        `json:"id"`
+	UserID          pgtype.UUID        `json:"user_id"`
+	SearchProfileID pgtype.UUID        `json:"search_profile_id"`
+	ListingID       pgtype.UUID        `json:"listing_id"`
+	SalaryFlagged   bool               `json:"salary_flagged"`
+	CreatedAt       pgtype.Timestamptz `json:"created_at"`
 }

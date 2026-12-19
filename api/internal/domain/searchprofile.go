@@ -1,6 +1,17 @@
 package domain
 
-import "github.com/google/uuid"
+import (
+	"context"
+	"errors"
+
+	"github.com/google/uuid"
+)
+
+// ErrSearchProfileNotFound is returned when no search profile matches the
+// given id AND userID together — see the CV repository's identical
+// pattern for why this must be the one error whether the profile doesn't
+// exist or belongs to another user.
+var ErrSearchProfileNotFound = errors.New("domain: search profile not found")
 
 // SearchProfile is one of a user's named feeds — see the spec's
 // per-profile-feed decision (multiple feeds per user, listings tagged by
@@ -8,9 +19,8 @@ import "github.com/google/uuid"
 // repository that persists these must take UserID explicitly like
 // CVRepository (ADR-0003/AGENTS.md rule 3).
 type SearchProfile struct {
-	ID     uuid.UUID
-	UserID uuid.UUID
-	Name   string
+	ID   uuid.UUID
+	Name string
 
 	// RoleSlugs: empty means "any role". Non-empty means the listing must
 	// be tagged with at least one of these roles.
@@ -33,4 +43,15 @@ type SearchProfile struct {
 	// these (case-insensitive) never matches, regardless of every other
 	// field.
 	Exclusions []string
+}
+
+// SearchProfileRepository is the seam infrastructure implements — same
+// shape as CVRepository, every method takes userID explicitly (ADR-0003,
+// AGENTS.md rule 3).
+type SearchProfileRepository interface {
+	Create(ctx context.Context, userID uuid.UUID, p SearchProfile) (SearchProfile, error)
+	Get(ctx context.Context, userID, id uuid.UUID) (SearchProfile, error)
+	List(ctx context.Context, userID uuid.UUID) ([]SearchProfile, error)
+	Update(ctx context.Context, userID, id uuid.UUID, p SearchProfile) (SearchProfile, error)
+	Delete(ctx context.Context, userID, id uuid.UUID) error
 }

@@ -18,3 +18,10 @@ sql:
           # json". A Go string is sent as plain text and casts correctly.
           - db_type: "jsonb"
             go_type: "string"
+          # Same root cause as the jsonb override above: under
+          # QueryExecModeSimpleProtocol, pgx can't infer the element OID
+          # for a user-defined enum array (remote_type[]) and fails with
+          # "unable to encode ... into text format for unknown type
+          # (OID 0)". Map it to []string and cast explicitly in the SQL
+          # ($N::remote_type[]) so Postgres does the coercion instead.
+
