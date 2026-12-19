@@ -11,6 +11,10 @@ import (
 // read/write across users via any bug that forgets to filter by userID.
 // This fails loudly the moment that happens, instead of relying on every
 // future migration's author remembering to enable it.
+//
+// Checks the "staging" schema (same migration files as "prod" — see
+// ADR-0003's amendment on schema-level isolation — so this stands in for
+// both), not Postgres' default "public", which is reserved/untouched here.
 func TestEveryUserOwnedTableHasRLSEnabled(t *testing.T) {
 	pool := requirePool(t)
 	ctx := context.Background()
@@ -21,7 +25,7 @@ func TestEveryUserOwnedTableHasRLSEnabled(t *testing.T) {
 		join pg_namespace n on n.oid = c.relnamespace
 		join information_schema.columns col
 			on col.table_schema = n.nspname and col.table_name = c.relname
-		where n.nspname = 'public'
+		where n.nspname = 'staging'
 		  and c.relkind = 'r'
 		  and col.column_name = 'user_id'
 	`)

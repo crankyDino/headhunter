@@ -28,7 +28,7 @@ func requirePool(t *testing.T) *pgxpool.Pool {
 	if url == "" {
 		t.Skip("DATABASE_URL not set; skipping Supabase integration test")
 	}
-	pool, err := db.NewPool(context.Background(), url)
+	pool, err := db.NewTestPool(context.Background(), url)
 	if err != nil {
 		t.Fatalf("connect: %v", err)
 	}
@@ -38,7 +38,7 @@ func requirePool(t *testing.T) *pgxpool.Pool {
 
 // createTestUser inserts a minimal real auth.users row (RLS's auth.uid()
 // only makes sense for a user that actually exists) and registers its
-// deletion as test cleanup. Deleting it cascades to public.cvs.
+// deletion as test cleanup. Deleting it cascades to staging.cvs.
 func createTestUser(t *testing.T, pool *pgxpool.Pool) uuid.UUID {
 	t.Helper()
 	id := uuid.New()
@@ -63,7 +63,7 @@ func insertCVAsAdmin(t *testing.T, pool *pgxpool.Pool, userID uuid.UUID, label s
 	t.Helper()
 	var id uuid.UUID
 	err := pool.QueryRow(context.Background(),
-		`insert into public.cvs (user_id, label, data) values ($1, $2, '{}'::jsonb) returning id`,
+		`insert into cvs (user_id, label, data) values ($1, $2, '{}'::jsonb) returning id`,
 		userID, label,
 	).Scan(&id)
 	if err != nil {
@@ -83,7 +83,7 @@ func TestCVs_RLS_UserCannotSeeAnotherUsersCV(t *testing.T) {
 
 	var countSeenByA int
 	err := db.WithUser(ctx, pool, userA, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `select count(*) from public.cvs where user_id = $1`, userB).Scan(&countSeenByA)
+		return tx.QueryRow(ctx, `select count(*) from cvs where user_id = $1`, userB).Scan(&countSeenByA)
 	})
 	if err != nil {
 		t.Fatalf("query as user A: %v", err)
@@ -94,7 +94,7 @@ func TestCVs_RLS_UserCannotSeeAnotherUsersCV(t *testing.T) {
 
 	var ownRows int
 	err = db.WithUser(ctx, pool, userA, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `select count(*) from public.cvs where user_id = $1`, userA).Scan(&ownRows)
+		return tx.QueryRow(ctx, `select count(*) from cvs where user_id = $1`, userA).Scan(&ownRows)
 	})
 	if err != nil {
 		t.Fatalf("query own rows as user A: %v", err)
@@ -113,7 +113,7 @@ func TestCVs_RLS_UserCannotUpdateAnotherUsersCV(t *testing.T) {
 	bID := insertCVAsAdmin(t, pool, userB, "B's original label")
 
 	err := db.WithUser(ctx, pool, userA, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, `update public.cvs set label = 'hijacked' where id = $1`, bID)
+		tag, err := tx.Exec(ctx, `update cvs set label = 'hijacked' where id = $1`, bID)
 		if err != nil {
 			return err
 		}
@@ -136,7 +136,7 @@ func TestCVs_RLS_AnonRoleSeesNothing(t *testing.T) {
 
 	var count int
 	err := db.WithAnon(ctx, pool, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `select count(*) from public.cvs`).Scan(&count)
+		return tx.QueryRow(ctx, `select count(*) from cvs`).Scan(&count)
 	})
 	if err != nil {
 		t.Fatalf("query as anon: %v", err)

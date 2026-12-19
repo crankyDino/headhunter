@@ -13,7 +13,7 @@ import (
 
 const createCV = `-- name: CreateCV :one
 
-insert into public.cvs (user_id, label, is_master, data)
+insert into cvs (user_id, label, is_master, data)
 values ($1, $2, $3, $4)
 returning id, user_id, label, is_master, data, created_at, updated_at
 `
@@ -28,6 +28,10 @@ type CreateCVParams struct {
 // Every query here is scoped by user_id explicitly, even though RLS also
 // protects these rows — the Go API connects with the service role, which
 // bypasses RLS (see ADR-0003, AGENTS.md rule 3).
+//
+// Table names are bare (not schema-qualified): the connection's
+// search_path decides whether these run against public (production) or
+// staging (tests) — see ADR-0003's amendment on schema-level isolation.
 func (q *Queries) CreateCV(ctx context.Context, arg CreateCVParams) (Cv, error) {
 	row := q.db.QueryRow(ctx, createCV,
 		arg.UserID,
@@ -49,7 +53,7 @@ func (q *Queries) CreateCV(ctx context.Context, arg CreateCVParams) (Cv, error) 
 }
 
 const deleteCV = `-- name: DeleteCV :exec
-delete from public.cvs
+delete from cvs
 where id = $1 and user_id = $2
 `
 
@@ -64,7 +68,7 @@ func (q *Queries) DeleteCV(ctx context.Context, arg DeleteCVParams) error {
 }
 
 const getCVByID = `-- name: GetCVByID :one
-select id, user_id, label, is_master, data, created_at, updated_at from public.cvs
+select id, user_id, label, is_master, data, created_at, updated_at from cvs
 where id = $1 and user_id = $2
 `
 
@@ -89,7 +93,7 @@ func (q *Queries) GetCVByID(ctx context.Context, arg GetCVByIDParams) (Cv, error
 }
 
 const listCVsForUser = `-- name: ListCVsForUser :many
-select id, user_id, label, is_master, data, created_at, updated_at from public.cvs
+select id, user_id, label, is_master, data, created_at, updated_at from cvs
 where user_id = $1
 order by is_master desc, created_at asc
 `
@@ -123,7 +127,7 @@ func (q *Queries) ListCVsForUser(ctx context.Context, userID pgtype.UUID) ([]Cv,
 }
 
 const updateCVLabel = `-- name: UpdateCVLabel :one
-update public.cvs
+update cvs
 set label = $3, updated_at = now()
 where id = $1 and user_id = $2
 returning id, user_id, label, is_master, data, created_at, updated_at
