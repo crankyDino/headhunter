@@ -70,22 +70,23 @@ type Cv struct {
 }
 
 type Listing struct {
-	ID          pgtype.UUID        `json:"id"`
-	Source      string             `json:"source"`
-	ExternalID  string             `json:"external_id"`
-	JobKey      string             `json:"job_key"`
-	Title       string             `json:"title"`
-	Company     string             `json:"company"`
-	Location    string             `json:"location"`
-	RemoteType  RemoteType         `json:"remote_type"`
-	Description string             `json:"description"`
-	SalaryMin   pgtype.Int4        `json:"salary_min"`
-	SalaryMax   pgtype.Int4        `json:"salary_max"`
-	ClosingDate pgtype.Date        `json:"closing_date"`
-	PostedAt    pgtype.Timestamptz `json:"posted_at"`
-	Url         string             `json:"url"`
-	CreatedAt   pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+	ID             pgtype.UUID        `json:"id"`
+	Source         string             `json:"source"`
+	ExternalID     string             `json:"external_id"`
+	JobKey         string             `json:"job_key"`
+	Title          string             `json:"title"`
+	Company        string             `json:"company"`
+	Location       string             `json:"location"`
+	RemoteType     RemoteType         `json:"remote_type"`
+	Description    string             `json:"description"`
+	SalaryMin      pgtype.Int4        `json:"salary_min"`
+	SalaryMax      pgtype.Int4        `json:"salary_max"`
+	ClosingDate    pgtype.Date        `json:"closing_date"`
+	PostedAt       pgtype.Timestamptz `json:"posted_at"`
+	Url            string             `json:"url"`
+	IntegrityFlags []string           `json:"integrity_flags"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
 }
 
 type ListingRole struct {

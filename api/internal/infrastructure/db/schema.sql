@@ -53,6 +53,7 @@ create table if not exists listings (
     closing_date    date,
     posted_at       timestamptz,
     url             text not null,
+    integrity_flags text[] not null default '{}', -- see migration 0004
     created_at      timestamptz not null default now(),
     updated_at      timestamptz not null default now()
 );
