@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"context"
 	"time"
 
 	"github.com/google/uuid"
@@ -22,9 +23,13 @@ const (
 // spec's "shared vs user data" scope decision. Never exposed to direct
 // client reads; always mediated by the Go API's feed filter.
 type Listing struct {
-	ID          uuid.UUID
-	Source      string
-	ExternalID  string
+	ID         uuid.UUID
+	Source     string
+	ExternalID string
+	// JobKey is the canonical dedup key (see JobKey()) — computed by the
+	// ingestion use case, not the adapter, since it depends on Company
+	// and Title after the integrity gate has cleaned them.
+	JobKey      string
 	Title       string
 	Company     string
 	Location    string
@@ -39,4 +44,19 @@ type Listing struct {
 	PostedAt    time.Time
 	URL         string
 	RoleSlugs   []string
+	// IntegrityFlags holds whatever GuardListing raised while cleaning
+	// Title/Description — surfaced to the user, never used to silently
+	// drop a listing (see the spec's "Listing integrity gate" decision).
+	IntegrityFlags []string
+}
+
+// ListingRepository is the seam infrastructure implements for storing
+// shared listings. Upsert is idempotent per (Source, ExternalID) — calling
+// it again for the same source listing updates the existing row instead
+// of creating a duplicate. Cross-source dedup via JobKey (the same job
+// seen through two different ATS adapters) is a documented follow-up,
+// not implemented here: with only one adapter (Greenhouse) live so far,
+// that path is untestable against anything real.
+type ListingRepository interface {
+	Upsert(ctx context.Context, listing Listing) (Listing, error)
 }
