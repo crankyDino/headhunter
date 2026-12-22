@@ -17,6 +17,24 @@ type exportDataResponseBody struct {
 	SearchProfiles []domain.SearchProfile `json:"search_profiles"`
 }
 
+func deleteMyAccountHandler(m *mediator.Mediator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		userID, ok := UserIDFromContext(r.Context())
+		if !ok {
+			http.Error(w, "missing authenticated user", http.StatusUnauthorized)
+			return
+		}
+
+		_, err := mediator.Send[appaccount.DeleteAccountCommand, appaccount.DeleteAccountResponse](r.Context(), m, appaccount.DeleteAccountCommand{UserID: userID})
+		if err != nil {
+			http.Error(w, "internal error", http.StatusInternalServerError)
+			return
+		}
+
+		w.WriteHeader(http.StatusNoContent)
+	}
+}
+
 func exportMyDataHandler(m *mediator.Mediator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		userID, ok := UserIDFromContext(r.Context())
