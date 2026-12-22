@@ -55,6 +55,10 @@ func (f *fakeSearchProfileRepository) Update(_ context.Context, userID, id uuid.
 	return domain.SearchProfile{}, domain.ErrSearchProfileNotFound
 }
 
+func (f *fakeSearchProfileRepository) ListAll(context.Context) ([]domain.OwnedSearchProfile, error) {
+	panic("not used by these tests")
+}
+
 func (f *fakeSearchProfileRepository) Delete(_ context.Context, userID, id uuid.UUID) error {
 	profiles := f.byUser[userID]
 	for i, existing := range profiles {

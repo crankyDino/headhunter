@@ -33,12 +33,12 @@ func (r *SearchProfileRepository) Create(ctx context.Context, userID uuid.UUID, 
 	row, err := r.q.CreateSearchProfile(ctx, sqlcgen.CreateSearchProfileParams{
 		UserID:      toPgUUID(userID),
 		Name:        p.Name,
-		RoleSlugs:   p.RoleSlugs,
+		RoleSlugs:   nonNilStrings(p.RoleSlugs),
 		Location:    p.Location,
 		RemoteTypes: toSqlcRemoteTypes(p.RemoteTypes),
 		MinSalary:   toPgInt4(p.MinSalary),
-		Keywords:    p.Keywords,
-		Exclusions:  p.Exclusions,
+		Keywords:    nonNilStrings(p.Keywords),
+		Exclusions:  nonNilStrings(p.Exclusions),
 	})
 	if err != nil {
 		return domain.SearchProfile{}, fmt.Errorf("db: create search profile: %w", err)
@@ -78,12 +78,12 @@ func (r *SearchProfileRepository) Update(ctx context.Context, userID, id uuid.UU
 		ID:          toPgUUID(id),
 		UserID:      toPgUUID(userID),
 		Name:        p.Name,
-		RoleSlugs:   p.RoleSlugs,
+		RoleSlugs:   nonNilStrings(p.RoleSlugs),
 		Location:    p.Location,
 		RemoteTypes: toSqlcRemoteTypes(p.RemoteTypes),
 		MinSalary:   toPgInt4(p.MinSalary),
-		Keywords:    p.Keywords,
-		Exclusions:  p.Exclusions,
+		Keywords:    nonNilStrings(p.Keywords),
+		Exclusions:  nonNilStrings(p.Exclusions),
 	})
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -105,6 +105,26 @@ func (r *SearchProfileRepository) Delete(ctx context.Context, userID, id uuid.UU
 	return nil
 }
 
+func (r *SearchProfileRepository) ListAll(ctx context.Context) ([]domain.OwnedSearchProfile, error) {
+	rows, err := r.q.ListAllSearchProfiles(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("db: list all search profiles: %w", err)
+	}
+	owned := make([]domain.OwnedSearchProfile, 0, len(rows))
+	for _, row := range rows {
+		p, err := rowToSearchProfile(row)
+		if err != nil {
+			return nil, err
+		}
+		userID, err := fromPgUUID(row.UserID)
+		if err != nil {
+			return nil, err
+		}
+		owned = append(owned, domain.OwnedSearchProfile{UserID: userID, Profile: p})
+	}
+	return owned, nil
+}
+
 func rowToSearchProfile(row sqlcgen.SearchProfile) (domain.SearchProfile, error) {
 	id, err := fromPgUUID(row.ID)
 	if err != nil {
@@ -120,6 +140,16 @@ func rowToSearchProfile(row sqlcgen.SearchProfile) (domain.SearchProfile, error)
 		Keywords:    row.Keywords,
 		Exclusions:  row.Exclusions,
 	}, nil
+}
+
+// nonNilStrings guards against sending NULL for a not-null text[] column:
+// a nil Go slice encodes as NULL, not the column's '{}' default — same
+// class of bug as the listings.integrity_flags fix.
+func nonNilStrings(s []string) []string {
+	if s == nil {
+		return []string{}
+	}
+	return s
 }
 
 func toSqlcRemoteTypes(types []domain.RemoteType) []string {

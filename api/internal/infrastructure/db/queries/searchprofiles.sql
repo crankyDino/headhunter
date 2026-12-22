@@ -26,3 +26,7 @@ returning *;
 -- name: DeleteSearchProfile :execrows
 delete from search_profiles
 where id = $1 and user_id = $2;
+
+-- name: ListAllSearchProfiles :many
+select * from search_profiles
+order by created_at asc;
