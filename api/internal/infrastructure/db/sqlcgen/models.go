@@ -114,6 +114,14 @@ type SearchProfile struct {
 	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
 }
 
+type SourceCompany struct {
+	ID          pgtype.UUID        `json:"id"`
+	Platform    string             `json:"platform"`
+	CompanySlug string             `json:"company_slug"`
+	Enabled     bool               `json:"enabled"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+}
+
 type UserFeed struct {
 	ID              pgtype.UUID        `json:"id"`
 	UserID          pgtype.UUID        `json:"user_id"`
