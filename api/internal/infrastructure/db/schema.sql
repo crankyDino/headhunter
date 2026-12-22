@@ -96,6 +96,19 @@ create table if not exists user_settings (
     updated_at          timestamptz not null default now()
 );
 
+-- Mirrors supabase/migrations/0007_consents.sql
+create table if not exists consents (
+    id              uuid primary key default gen_random_uuid(),
+    user_id         uuid not null references auth.users(id) on delete cascade,
+    consent_type    text not null,
+    granted         boolean not null,
+    granted_at      timestamptz,
+    revoked_at      timestamptz,
+    created_at      timestamptz not null default now(),
+    updated_at      timestamptz not null default now(),
+    unique (user_id, consent_type)
+);
+
 create table if not exists user_feed (
     id                  uuid primary key default gen_random_uuid(),
     user_id             uuid not null references auth.users(id) on delete cascade,
