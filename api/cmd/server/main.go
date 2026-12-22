@@ -13,12 +13,14 @@ import (
 	appcvt "github.com/crankyDino/headhunter/api/internal/application/cvtemplate"
 	appfeed "github.com/crankyDino/headhunter/api/internal/application/feed"
 	"github.com/crankyDino/headhunter/api/internal/application/ping"
+	apprender "github.com/crankyDino/headhunter/api/internal/application/render"
 	appscoring "github.com/crankyDino/headhunter/api/internal/application/scoring"
 	appsp "github.com/crankyDino/headhunter/api/internal/application/searchprofile"
 	"github.com/crankyDino/headhunter/api/internal/infrastructure/agent"
 	"github.com/crankyDino/headhunter/api/internal/infrastructure/auth"
 	"github.com/crankyDino/headhunter/api/internal/infrastructure/config"
 	"github.com/crankyDino/headhunter/api/internal/infrastructure/db"
+	renderinfra "github.com/crankyDino/headhunter/api/internal/infrastructure/render"
 	"github.com/crankyDino/headhunter/api/internal/infrastructure/storage"
 	httpapi "github.com/crankyDino/headhunter/api/internal/interfaces/http"
 	"github.com/crankyDino/headhunter/api/internal/platform/mediator"
@@ -71,6 +73,10 @@ func main() {
 	// means POST /cvs/{id}/listings/{id}/score fails at the handler.
 	alignmentScorer := agent.NewHermesAgentClient(cfg.HermesAPIURL, cfg.HermesAPIKey)
 
+	// Same optional-at-startup treatment: no CV_RENDER_CLI_PATH/CHROMIUM_PATH
+	// just means GET /cv-templates/{id}/render fails at the handler.
+	documentRenderer := renderinfra.NewClient(cfg.BunPath, cfg.CVRenderCLIPath, cfg.ChromiumPath)
+
 	m := mediator.New()
 	mediator.Register[ping.Query, ping.Response](m, ping.Handler{})
 	mediator.Register[appcv.CreateCommand, appcv.CreateResponse](m, appcv.CreateHandler{Repo: cvRepo})
@@ -92,6 +98,7 @@ func main() {
 	mediator.Register[appcvt.ListQuery, appcvt.ListResponse](m, appcvt.ListHandler{Repo: cvTemplateRepo})
 	mediator.Register[appcvt.DeleteCommand, appcvt.DeleteResponse](m, appcvt.DeleteHandler{Repo: cvTemplateRepo, Storage: templateStorage})
 	mediator.Register[appscoring.ScoreListingQuery, appscoring.ScoreListingResponse](m, appscoring.ScoreListingHandler{CVs: cvRepo, Listings: listingRepo, Scorer: alignmentScorer})
+	mediator.Register[apprender.RenderCVQuery, apprender.RenderCVResponse](m, apprender.RenderCVHandler{Templates: cvTemplateRepo, CVs: cvRepo, Storage: templateStorage, Renderer: documentRenderer})
 
 	router := httpapi.NewRouter(m, verifier)
 
