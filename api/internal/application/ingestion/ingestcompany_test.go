@@ -27,6 +27,10 @@ func (f *fakeListingRepository) Upsert(_ context.Context, l domain.Listing) (dom
 	return l, nil
 }
 
+func (f *fakeListingRepository) List(context.Context) ([]domain.Listing, error) {
+	panic("not used by these tests")
+}
+
 func TestIngestCompanyHandler_RunsIntegrityGateAndComputesJobKey(t *testing.T) {
 	src := fakeSource{listings: []domain.Listing{
 		{Source: "greenhouse", ExternalID: "1", Title: "Senior Go Engineer", Company: "Acme Corp", Description: "Join us."},

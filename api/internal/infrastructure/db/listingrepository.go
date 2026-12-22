@@ -57,6 +57,22 @@ func (r *ListingRepository) Upsert(ctx context.Context, listing domain.Listing) 
 	return rowToListing(row)
 }
 
+func (r *ListingRepository) List(ctx context.Context) ([]domain.Listing, error) {
+	rows, err := r.q.ListAllListings(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("db: list all listings: %w", err)
+	}
+	listings := make([]domain.Listing, 0, len(rows))
+	for _, row := range rows {
+		l, err := rowToListing(row)
+		if err != nil {
+			return nil, err
+		}
+		listings = append(listings, l)
+	}
+	return listings, nil
+}
+
 func rowToListing(row sqlcgen.Listing) (domain.Listing, error) {
 	id, err := fromPgUUID(row.ID)
 	if err != nil {

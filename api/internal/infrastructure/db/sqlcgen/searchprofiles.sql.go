@@ -107,6 +107,43 @@ func (q *Queries) GetSearchProfileByID(ctx context.Context, arg GetSearchProfile
 	return i, err
 }
 
+const listAllSearchProfiles = `-- name: ListAllSearchProfiles :many
+select id, user_id, name, role_slugs, location, remote_types, min_salary, keywords, exclusions, created_at, updated_at from search_profiles
+order by created_at asc
+`
+
+func (q *Queries) ListAllSearchProfiles(ctx context.Context) ([]SearchProfile, error) {
+	rows, err := q.db.Query(ctx, listAllSearchProfiles)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []SearchProfile
+	for rows.Next() {
+		var i SearchProfile
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.Name,
+			&i.RoleSlugs,
+			&i.Location,
+			&i.RemoteTypes,
+			&i.MinSalary,
+			&i.Keywords,
+			&i.Exclusions,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listSearchProfilesForUser = `-- name: ListSearchProfilesForUser :many
 select id, user_id, name, role_slugs, location, remote_types, min_salary, keywords, exclusions, created_at, updated_at from search_profiles
 where user_id = $1

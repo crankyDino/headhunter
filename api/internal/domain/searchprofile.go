@@ -54,4 +54,19 @@ type SearchProfileRepository interface {
 	List(ctx context.Context, userID uuid.UUID) ([]SearchProfile, error)
 	Update(ctx context.Context, userID, id uuid.UUID, p SearchProfile) (SearchProfile, error)
 	Delete(ctx context.Context, userID, id uuid.UUID) error
+	// ListAll returns every search profile for every user, each paired
+	// with its owning UserID. This deliberately bypasses the per-user
+	// scoping every other method enforces — it exists only for the
+	// batch feed-population job (cmd/populate-feeds), never for any
+	// HTTP endpoint, and must never be wired behind RequireAuth.
+	ListAll(ctx context.Context) ([]OwnedSearchProfile, error)
+}
+
+// OwnedSearchProfile pairs a SearchProfile with the UserID it belongs
+// to — needed only by ListAll, since SearchProfile itself deliberately
+// doesn't carry UserID (every other method takes it as an explicit
+// parameter instead, per ADR-0003/AGENTS.md rule 3).
+type OwnedSearchProfile struct {
+	UserID  uuid.UUID
+	Profile SearchProfile
 }

@@ -59,4 +59,10 @@ type Listing struct {
 // that path is untestable against anything real.
 type ListingRepository interface {
 	Upsert(ctx context.Context, listing Listing) (Listing, error)
+	// List returns every shared listing — used by batch/admin jobs (feed
+	// population) that need to scan all of them, not by any per-user
+	// HTTP endpoint. Listings are shared data with no RLS (see
+	// migration 0002's comment), so this isn't a scoping bypass the way
+	// SearchProfileRepository.ListAll is.
+	List(ctx context.Context) ([]Listing, error)
 }

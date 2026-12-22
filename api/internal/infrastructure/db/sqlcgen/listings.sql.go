@@ -11,6 +11,49 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const listAllListings = `-- name: ListAllListings :many
+select id, source, external_id, job_key, title, company, location, remote_type, description, salary_min, salary_max, closing_date, posted_at, url, integrity_flags, created_at, updated_at from listings
+order by created_at desc
+`
+
+func (q *Queries) ListAllListings(ctx context.Context) ([]Listing, error) {
+	rows, err := q.db.Query(ctx, listAllListings)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Listing
+	for rows.Next() {
+		var i Listing
+		if err := rows.Scan(
+			&i.ID,
+			&i.Source,
+			&i.ExternalID,
+			&i.JobKey,
+			&i.Title,
+			&i.Company,
+			&i.Location,
+			&i.RemoteType,
+			&i.Description,
+			&i.SalaryMin,
+			&i.SalaryMax,
+			&i.ClosingDate,
+			&i.PostedAt,
+			&i.Url,
+			&i.IntegrityFlags,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const upsertListingBySourceAndExternalID = `-- name: UpsertListingBySourceAndExternalID :one
 insert into listings (
     source, external_id, job_key, title, company, location, remote_type,
