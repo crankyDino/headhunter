@@ -10,15 +10,26 @@ import (
 
 	appaccount "github.com/crankyDino/headhunter/api/internal/application/account"
 	appcv "github.com/crankyDino/headhunter/api/internal/application/cv"
+	appcvt "github.com/crankyDino/headhunter/api/internal/application/cvtemplate"
 	appfeed "github.com/crankyDino/headhunter/api/internal/application/feed"
 	"github.com/crankyDino/headhunter/api/internal/application/ping"
 	appsp "github.com/crankyDino/headhunter/api/internal/application/searchprofile"
 	"github.com/crankyDino/headhunter/api/internal/infrastructure/auth"
 	"github.com/crankyDino/headhunter/api/internal/infrastructure/config"
 	"github.com/crankyDino/headhunter/api/internal/infrastructure/db"
+	"github.com/crankyDino/headhunter/api/internal/infrastructure/storage"
 	httpapi "github.com/crankyDino/headhunter/api/internal/interfaces/http"
 	"github.com/crankyDino/headhunter/api/internal/platform/mediator"
 )
+
+// cvTemplatesBucket is the Supabase Storage bucket holding uploaded CV
+// templates. cmd/server always talks to the prod Postgres schema (see
+// db.NewPool below), so it always uses the prod bucket — the
+// cv-templates-staging bucket exists for live-verification tooling
+// only, matching the prod/staging Postgres schema split (buckets
+// aren't schema-scoped the way Postgres tables are, so this is done
+// by naming convention instead).
+const cvTemplatesBucket = "cv-templates"
 
 func main() {
 	cfg, err := config.Load()
@@ -45,7 +56,13 @@ func main() {
 	accountRepo := db.NewAccountRepository(pool)
 	settingsRepo := db.NewUserSettingsRepository(pool)
 	consentRepo := db.NewConsentRepository(pool)
+	cvTemplateRepo := db.NewCVTemplateRepository(pool)
 	verifier := auth.NewHS256Verifier(cfg.SupabaseJWTSecret)
+
+	// Storage is optional at startup — SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY
+	// unset just means a CV template upload will fail with a clear error
+	// at the handler, not that the whole server refuses to start.
+	templateStorage := storage.NewSupabaseStorageClient(cfg.SupabaseURL, cfg.SupabaseServiceRoleKey, cvTemplatesBucket)
 
 	m := mediator.New()
 	mediator.Register[ping.Query, ping.Response](m, ping.Handler{})
@@ -64,6 +81,9 @@ func main() {
 	mediator.Register[appaccount.UpdateSettingsCommand, appaccount.SettingsResponse](m, appaccount.UpdateSettingsHandler{Repo: settingsRepo})
 	mediator.Register[appaccount.GrantConsentCommand, appaccount.ConsentResponse](m, appaccount.GrantConsentHandler{Repo: consentRepo})
 	mediator.Register[appaccount.RevokeConsentCommand, appaccount.ConsentResponse](m, appaccount.RevokeConsentHandler{Repo: consentRepo})
+	mediator.Register[appcvt.UploadCommand, appcvt.TemplateResponse](m, appcvt.UploadHandler{Storage: templateStorage, Repo: cvTemplateRepo})
+	mediator.Register[appcvt.ListQuery, appcvt.ListResponse](m, appcvt.ListHandler{Repo: cvTemplateRepo})
+	mediator.Register[appcvt.DeleteCommand, appcvt.DeleteResponse](m, appcvt.DeleteHandler{Repo: cvTemplateRepo, Storage: templateStorage})
 
 	router := httpapi.NewRouter(m, verifier)
 
