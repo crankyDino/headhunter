@@ -23,3 +23,6 @@ returning *;
 -- name: ListAllListings :many
 select * from listings
 order by created_at desc;
+
+-- name: GetListing :one
+select * from listings where id = $1;

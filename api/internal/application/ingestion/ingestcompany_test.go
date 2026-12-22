@@ -5,6 +5,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/google/uuid"
+
 	"github.com/crankyDino/headhunter/api/internal/application/ingestion"
 	"github.com/crankyDino/headhunter/api/internal/domain"
 )
@@ -28,6 +30,10 @@ func (f *fakeListingRepository) Upsert(_ context.Context, l domain.Listing) (dom
 }
 
 func (f *fakeListingRepository) List(context.Context) ([]domain.Listing, error) {
+	panic("not used by these tests")
+}
+
+func (f *fakeListingRepository) Get(context.Context, uuid.UUID) (domain.Listing, error) {
 	panic("not used by these tests")
 }
 

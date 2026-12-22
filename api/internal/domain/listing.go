@@ -2,6 +2,7 @@ package domain
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
@@ -65,4 +66,11 @@ type ListingRepository interface {
 	// migration 0002's comment), so this isn't a scoping bypass the way
 	// SearchProfileRepository.ListAll is.
 	List(ctx context.Context) ([]Listing, error)
+	// Get fetches one shared listing by id — no userID parameter, unlike
+	// every per-user repository, because listings have no owner (see
+	// List's comment on shared data / no RLS). Used by alignment
+	// scoring, which needs one specific listing's details server-side.
+	Get(ctx context.Context, id uuid.UUID) (Listing, error)
 }
+
+var ErrListingNotFound = errors.New("domain: listing not found")
