@@ -130,3 +130,11 @@ type UserFeed struct {
 	SalaryFlagged   bool               `json:"salary_flagged"`
 	CreatedAt       pgtype.Timestamptz `json:"created_at"`
 }
+
+type UserSetting struct {
+	ID               pgtype.UUID        `json:"id"`
+	UserID           pgtype.UUID        `json:"user_id"`
+	ProcessingPaused bool               `json:"processing_paused"`
+	CreatedAt        pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt        pgtype.Timestamptz `json:"updated_at"`
+}
