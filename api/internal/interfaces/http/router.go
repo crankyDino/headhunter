@@ -36,6 +36,9 @@ func NewRouter(m *mediator.Mediator, verifier domain.TokenVerifier) http.Handler
 	mux.Handle("PATCH /me/settings", auth(patchMySettingsHandler(m)))
 	mux.Handle("POST /me/consents/{type}/grant", auth(grantConsentHandler(m)))
 	mux.Handle("POST /me/consents/{type}/revoke", auth(revokeConsentHandler(m)))
+	mux.Handle("POST /cv-templates", auth(uploadCVTemplateHandler(m)))
+	mux.Handle("GET /cv-templates", auth(listCVTemplatesHandler(m)))
+	mux.Handle("DELETE /cv-templates/{id}", auth(deleteCVTemplateHandler(m)))
 
 	return mux
 }

@@ -80,6 +80,15 @@ type Cv struct {
 	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
 }
 
+type CvTemplate struct {
+	ID           pgtype.UUID        `json:"id"`
+	UserID       pgtype.UUID        `json:"user_id"`
+	Name         string             `json:"name"`
+	TemplateType string             `json:"template_type"`
+	StoragePath  string             `json:"storage_path"`
+	CreatedAt    pgtype.Timestamptz `json:"created_at"`
+}
+
 type Listing struct {
 	ID             pgtype.UUID        `json:"id"`
 	Source         string             `json:"source"`

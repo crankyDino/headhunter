@@ -19,6 +19,11 @@ type Config struct {
 	// bearer tokens on protected endpoints (see
 	// internal/infrastructure/auth.HS256Verifier). Never logged.
 	SupabaseJWTSecret string
+	// SupabaseURL and SupabaseServiceRoleKey are only needed for
+	// Storage-backed features (CV templates). Optional: endpoints that
+	// don't touch Storage work fine without them. Never logged.
+	SupabaseURL            string
+	SupabaseServiceRoleKey string
 }
 
 // Load reads configuration from the environment, applying defaults where
@@ -31,9 +36,11 @@ func Load() (Config, error) {
 		port = "8080"
 	}
 	cfg := Config{
-		Port:              port,
-		DatabaseURL:       os.Getenv("DATABASE_URL"),
-		SupabaseJWTSecret: os.Getenv("SUPABASE_JWT_SECRET"),
+		Port:                   port,
+		DatabaseURL:            os.Getenv("DATABASE_URL"),
+		SupabaseJWTSecret:      os.Getenv("SUPABASE_JWT_SECRET"),
+		SupabaseURL:            os.Getenv("SUPABASE_URL"),
+		SupabaseServiceRoleKey: os.Getenv("SUPABASE_SERVICE_ROLE_KEY"),
 	}
 	if cfg.Port == "" {
 		return Config{}, fmt.Errorf("config: API_PORT resolved empty")

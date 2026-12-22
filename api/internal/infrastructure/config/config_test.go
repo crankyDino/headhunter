@@ -46,3 +46,30 @@ func TestLoad_ReadsSupabaseJWTSecret(t *testing.T) {
 		t.Fatalf("got SupabaseJWTSecret %q, want it read from the environment", cfg.SupabaseJWTSecret)
 	}
 }
+
+func TestLoad_ReadsSupabaseStorageSettings(t *testing.T) {
+	t.Setenv("SUPABASE_URL", "https://example.supabase.co")
+	t.Setenv("SUPABASE_SERVICE_ROLE_KEY", "shh-its-also-a-secret")
+
+	cfg, err := config.Load()
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.SupabaseURL != "https://example.supabase.co" {
+		t.Fatalf("got SupabaseURL %q, want it read from the environment", cfg.SupabaseURL)
+	}
+	if cfg.SupabaseServiceRoleKey != "shh-its-also-a-secret" {
+		t.Fatalf("got SupabaseServiceRoleKey %q, want it read from the environment", cfg.SupabaseServiceRoleKey)
+	}
+}
+
+func TestLoad_SupabaseStorageSettingsAreOptional(t *testing.T) {
+	t.Setenv("SUPABASE_URL", "")
+	t.Setenv("SUPABASE_SERVICE_ROLE_KEY", "")
+
+	// Load must not fail just because Storage isn't configured — other
+	// endpoints (CVs, search profiles, ...) don't need it.
+	if _, err := config.Load(); err != nil {
+		t.Fatalf("unexpected error with Storage settings unset: %v", err)
+	}
+}

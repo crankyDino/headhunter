@@ -109,6 +109,16 @@ create table if not exists consents (
     unique (user_id, consent_type)
 );
 
+-- Mirrors supabase/migrations/0008_cv_templates.sql
+create table if not exists cv_templates (
+    id              uuid primary key default gen_random_uuid(),
+    user_id         uuid not null references auth.users(id) on delete cascade,
+    name            text not null,
+    template_type   text not null check (template_type in ('handlebars', 'plain_text')),
+    storage_path    text not null,
+    created_at      timestamptz not null default now()
+);
+
 create table if not exists user_feed (
     id                  uuid primary key default gen_random_uuid(),
     user_id             uuid not null references auth.users(id) on delete cascade,
