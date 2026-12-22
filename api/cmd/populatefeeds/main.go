@@ -38,6 +38,7 @@ func main() {
 		Profiles: db.NewSearchProfileRepository(pool),
 		Listings: db.NewListingRepository(pool),
 		Feed:     db.NewUserFeedRepository(pool),
+		Settings: db.NewUserSettingsRepository(pool),
 	}
 
 	resp, err := h.Handle(ctx, appfeed.PopulateFeedsCommand{})

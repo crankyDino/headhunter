@@ -43,6 +43,7 @@ func main() {
 	spRepo := db.NewSearchProfileRepository(pool)
 	feedRepo := db.NewUserFeedRepository(pool)
 	accountRepo := db.NewAccountRepository(pool)
+	settingsRepo := db.NewUserSettingsRepository(pool)
 	verifier := auth.NewHS256Verifier(cfg.SupabaseJWTSecret)
 
 	m := mediator.New()
@@ -58,6 +59,8 @@ func main() {
 	mediator.Register[appfeed.GetFeedQuery, appfeed.GetFeedResponse](m, appfeed.GetFeedHandler{Profiles: spRepo, Feed: feedRepo})
 	mediator.Register[appaccount.ExportDataQuery, appaccount.ExportDataResponse](m, appaccount.ExportDataHandler{CVs: cvRepo, SearchProfiles: spRepo})
 	mediator.Register[appaccount.DeleteAccountCommand, appaccount.DeleteAccountResponse](m, appaccount.DeleteAccountHandler{Repo: accountRepo})
+	mediator.Register[appaccount.GetSettingsQuery, appaccount.SettingsResponse](m, appaccount.GetSettingsHandler{Repo: settingsRepo})
+	mediator.Register[appaccount.UpdateSettingsCommand, appaccount.SettingsResponse](m, appaccount.UpdateSettingsHandler{Repo: settingsRepo})
 
 	router := httpapi.NewRouter(m, verifier)
 

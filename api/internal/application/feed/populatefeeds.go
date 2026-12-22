@@ -8,6 +8,8 @@ package feed
 import (
 	"context"
 
+	"github.com/google/uuid"
+
 	"github.com/crankyDino/headhunter/api/internal/domain"
 )
 
@@ -22,6 +24,10 @@ type listingLister interface {
 	List(ctx context.Context) ([]domain.Listing, error)
 }
 
+type settingsLister interface {
+	GetOrCreate(ctx context.Context, userID uuid.UUID) (domain.UserSettings, error)
+}
+
 type PopulateFeedsCommand struct{}
 
 type PopulateFeedsResponse struct {
@@ -33,6 +39,11 @@ type PopulateFeedsHandler struct {
 	Profiles searchProfileLister
 	Listings listingLister
 	Feed     domain.UserFeedRepository
+	// Settings gates on ProcessingPaused — the spec's
+	// objection/restriction right (GDPR Art. 21, POPIA s71). A paused
+	// user's profiles are never matched or written, without touching
+	// their data.
+	Settings settingsLister
 }
 
 func (h PopulateFeedsHandler) Handle(ctx context.Context, _ PopulateFeedsCommand) (PopulateFeedsResponse, error) {
@@ -45,8 +56,26 @@ func (h PopulateFeedsHandler) Handle(ctx context.Context, _ PopulateFeedsCommand
 		return PopulateFeedsResponse{}, err
 	}
 
+	// Cache pause lookups per run: a user can own several profiles, and
+	// there's no reason to ask the repository the same question twice
+	// in one batch.
+	pausedCache := make(map[uuid.UUID]bool)
+
 	var resp PopulateFeedsResponse
 	for _, owned := range profiles {
+		paused, cached := pausedCache[owned.UserID]
+		if !cached {
+			settings, err := h.Settings.GetOrCreate(ctx, owned.UserID)
+			if err != nil {
+				return resp, err
+			}
+			paused = settings.ProcessingPaused
+			pausedCache[owned.UserID] = paused
+		}
+		if paused {
+			continue
+		}
+
 		for _, listing := range listings {
 			result := domain.EvaluateMatch(owned.Profile, listing)
 			if !result.Matches {

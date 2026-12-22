@@ -87,6 +87,15 @@ create table if not exists source_companies (
     created_at      timestamptz not null default now()
 );
 
+-- Mirrors supabase/migrations/0006_user_settings.sql
+create table if not exists user_settings (
+    id                  uuid primary key default gen_random_uuid(),
+    user_id             uuid not null unique references auth.users(id) on delete cascade,
+    processing_paused   boolean not null default false,
+    created_at          timestamptz not null default now(),
+    updated_at          timestamptz not null default now()
+);
+
 create table if not exists user_feed (
     id                  uuid primary key default gen_random_uuid(),
     user_id             uuid not null references auth.users(id) on delete cascade,
