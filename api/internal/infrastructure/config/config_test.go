@@ -63,6 +63,22 @@ func TestLoad_ReadsSupabaseStorageSettings(t *testing.T) {
 	}
 }
 
+func TestLoad_ReadsHermesAPISettings(t *testing.T) {
+	t.Setenv("HERMES_API_URL", "http://127.0.0.1:8642/v1")
+	t.Setenv("HERMES_API_KEY", "shh-its-also-also-a-secret")
+
+	cfg, err := config.Load()
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.HermesAPIURL != "http://127.0.0.1:8642/v1" {
+		t.Fatalf("got HermesAPIURL %q", cfg.HermesAPIURL)
+	}
+	if cfg.HermesAPIKey != "shh-its-also-also-a-secret" {
+		t.Fatalf("got HermesAPIKey %q", cfg.HermesAPIKey)
+	}
+}
+
 func TestLoad_SupabaseStorageSettingsAreOptional(t *testing.T) {
 	t.Setenv("SUPABASE_URL", "")
 	t.Setenv("SUPABASE_SERVICE_ROLE_KEY", "")

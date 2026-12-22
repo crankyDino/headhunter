@@ -39,6 +39,7 @@ func NewRouter(m *mediator.Mediator, verifier domain.TokenVerifier) http.Handler
 	mux.Handle("POST /cv-templates", auth(uploadCVTemplateHandler(m)))
 	mux.Handle("GET /cv-templates", auth(listCVTemplatesHandler(m)))
 	mux.Handle("DELETE /cv-templates/{id}", auth(deleteCVTemplateHandler(m)))
+	mux.Handle("POST /cvs/{cv_id}/listings/{listing_id}/score", auth(scoreListingHandler(m)))
 
 	return mux
 }

@@ -2,9 +2,12 @@ package db
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -79,6 +82,17 @@ func (r *ListingRepository) List(ctx context.Context) ([]domain.Listing, error) 
 		listings = append(listings, l)
 	}
 	return listings, nil
+}
+
+func (r *ListingRepository) Get(ctx context.Context, id uuid.UUID) (domain.Listing, error) {
+	row, err := r.q.GetListing(ctx, toPgUUID(id))
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return domain.Listing{}, domain.ErrListingNotFound
+		}
+		return domain.Listing{}, fmt.Errorf("db: get listing: %w", err)
+	}
+	return rowToListing(row)
 }
 
 func rowToListing(row sqlcgen.Listing) (domain.Listing, error) {
