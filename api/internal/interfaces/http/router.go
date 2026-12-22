@@ -34,6 +34,8 @@ func NewRouter(m *mediator.Mediator, verifier domain.TokenVerifier) http.Handler
 	mux.Handle("DELETE /me", auth(deleteMyAccountHandler(m)))
 	mux.Handle("GET /me/settings", auth(getMySettingsHandler(m)))
 	mux.Handle("PATCH /me/settings", auth(patchMySettingsHandler(m)))
+	mux.Handle("POST /me/consents/{type}/grant", auth(grantConsentHandler(m)))
+	mux.Handle("POST /me/consents/{type}/revoke", auth(revokeConsentHandler(m)))
 
 	return mux
 }

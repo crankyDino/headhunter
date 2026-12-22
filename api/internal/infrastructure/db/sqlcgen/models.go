@@ -59,6 +59,17 @@ type AuthUser struct {
 	ID pgtype.UUID `json:"id"`
 }
 
+type Consent struct {
+	ID          pgtype.UUID        `json:"id"`
+	UserID      pgtype.UUID        `json:"user_id"`
+	ConsentType string             `json:"consent_type"`
+	Granted     bool               `json:"granted"`
+	GrantedAt   pgtype.Timestamptz `json:"granted_at"`
+	RevokedAt   pgtype.Timestamptz `json:"revoked_at"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+}
+
 type Cv struct {
 	ID        pgtype.UUID        `json:"id"`
 	UserID    pgtype.UUID        `json:"user_id"`
