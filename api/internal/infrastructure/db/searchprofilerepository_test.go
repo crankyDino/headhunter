@@ -24,6 +24,24 @@ func sampleSearchProfile(name string) domain.SearchProfile {
 	}
 }
 
+func TestSearchProfileRepository_Create_WithNilSlices_DoesNotError(t *testing.T) {
+	// Regression: a domain.SearchProfile{} zero value has nil
+	// RoleSlugs/Keywords/Exclusions, which must not violate the
+	// not-null text[] columns (role_slugs, keywords, exclusions).
+	pool := requirePool(t)
+	repo := db.NewSearchProfileRepository(pool)
+	ctx := context.Background()
+	userID := createTestUser(t, pool)
+
+	created, err := repo.Create(ctx, userID, domain.SearchProfile{Name: "Bare minimum profile"})
+	if err != nil {
+		t.Fatalf("Create with nil slices: %v", err)
+	}
+	if created.ID == uuid.Nil {
+		t.Fatal("expected an ID")
+	}
+}
+
 func TestSearchProfileRepository_CreateThenGet_RoundTrips(t *testing.T) {
 	pool := requirePool(t)
 	repo := db.NewSearchProfileRepository(pool)

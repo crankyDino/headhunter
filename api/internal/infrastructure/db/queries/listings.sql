@@ -19,3 +19,7 @@ on conflict (source, external_id) do update set
     integrity_flags = excluded.integrity_flags,
     updated_at      = now()
 returning *;
+
+-- name: ListAllListings :many
+select * from listings
+order by created_at desc;

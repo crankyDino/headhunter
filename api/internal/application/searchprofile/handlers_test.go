@@ -38,6 +38,9 @@ func (f *fakeRepository) Update(ctx context.Context, userID, id uuid.UUID, p dom
 func (f *fakeRepository) Delete(ctx context.Context, userID, id uuid.UUID) error {
 	return f.deleteFn(ctx, userID, id)
 }
+func (f *fakeRepository) ListAll(context.Context) ([]domain.OwnedSearchProfile, error) {
+	panic("not used by these tests")
+}
 
 func TestCreateHandler_PassesThroughAndPropagatesID(t *testing.T) {
 	wantUserID := uuid.New()
