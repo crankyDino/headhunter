@@ -35,6 +35,10 @@ func (f *fakeUserFeedWriter) Upsert(_ context.Context, e domain.UserFeedEntry) (
 	return e, nil
 }
 
+func (f *fakeUserFeedWriter) ListForProfile(context.Context, uuid.UUID, uuid.UUID) ([]domain.FeedItem, error) {
+	panic("not used by these tests")
+}
+
 func TestPopulateFeedsHandler_WritesOnlyMatchingEntries(t *testing.T) {
 	userID := uuid.New()
 	profileID := uuid.New()

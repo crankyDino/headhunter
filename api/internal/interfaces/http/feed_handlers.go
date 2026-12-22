@@ -1,0 +1,40 @@
+package httpapi
+
+import (
+	"encoding/json"
+	"net/http"
+
+	"github.com/google/uuid"
+
+	appfeed "github.com/crankyDino/headhunter/api/internal/application/feed"
+	"github.com/crankyDino/headhunter/api/internal/domain"
+	"github.com/crankyDino/headhunter/api/internal/platform/mediator"
+)
+
+func getFeedHandler(m *mediator.Mediator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		userID, ok := UserIDFromContext(r.Context())
+		if !ok {
+			http.Error(w, "missing authenticated user", http.StatusUnauthorized)
+			return
+		}
+
+		id, err := uuid.Parse(r.PathValue("id"))
+		if err != nil {
+			http.Error(w, "invalid search profile id", http.StatusBadRequest)
+			return
+		}
+
+		resp, err := mediator.Send[appfeed.GetFeedQuery, appfeed.GetFeedResponse](r.Context(), m, appfeed.GetFeedQuery{
+			UserID:          userID,
+			SearchProfileID: id,
+		})
+		if err != nil {
+			writeSearchProfileError(w, err)
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string][]domain.FeedItem{"items": resp.Items})
+	}
+}

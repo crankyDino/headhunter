@@ -11,6 +11,78 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const listFeedForProfile = `-- name: ListFeedForProfile :many
+select l.id, l.source, l.external_id, l.job_key, l.title, l.company,
+       l.location, l.remote_type, l.description, l.salary_min,
+       l.salary_max, l.closing_date, l.posted_at, l.url,
+       l.integrity_flags, uf.salary_flagged
+from user_feed uf
+join listings l on l.id = uf.listing_id
+where uf.user_id = $1 and uf.search_profile_id = $2
+order by l.posted_at desc nulls last
+`
+
+type ListFeedForProfileParams struct {
+	UserID          pgtype.UUID `json:"user_id"`
+	SearchProfileID pgtype.UUID `json:"search_profile_id"`
+}
+
+type ListFeedForProfileRow struct {
+	ID             pgtype.UUID        `json:"id"`
+	Source         string             `json:"source"`
+	ExternalID     string             `json:"external_id"`
+	JobKey         string             `json:"job_key"`
+	Title          string             `json:"title"`
+	Company        string             `json:"company"`
+	Location       string             `json:"location"`
+	RemoteType     RemoteType         `json:"remote_type"`
+	Description    string             `json:"description"`
+	SalaryMin      pgtype.Int4        `json:"salary_min"`
+	SalaryMax      pgtype.Int4        `json:"salary_max"`
+	ClosingDate    pgtype.Date        `json:"closing_date"`
+	PostedAt       pgtype.Timestamptz `json:"posted_at"`
+	Url            string             `json:"url"`
+	IntegrityFlags []string           `json:"integrity_flags"`
+	SalaryFlagged  bool               `json:"salary_flagged"`
+}
+
+func (q *Queries) ListFeedForProfile(ctx context.Context, arg ListFeedForProfileParams) ([]ListFeedForProfileRow, error) {
+	rows, err := q.db.Query(ctx, listFeedForProfile, arg.UserID, arg.SearchProfileID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListFeedForProfileRow
+	for rows.Next() {
+		var i ListFeedForProfileRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Source,
+			&i.ExternalID,
+			&i.JobKey,
+			&i.Title,
+			&i.Company,
+			&i.Location,
+			&i.RemoteType,
+			&i.Description,
+			&i.SalaryMin,
+			&i.SalaryMax,
+			&i.ClosingDate,
+			&i.PostedAt,
+			&i.Url,
+			&i.IntegrityFlags,
+			&i.SalaryFlagged,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const upsertUserFeedEntry = `-- name: UpsertUserFeedEntry :one
 insert into user_feed (user_id, search_profile_id, listing_id, salary_flagged)
 values ($1, $2, $3, $4)
