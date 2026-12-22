@@ -24,6 +24,12 @@ type Config struct {
 	// don't touch Storage work fine without them. Never logged.
 	SupabaseURL            string
 	SupabaseServiceRoleKey string
+	// HermesAPIURL and HermesAPIKey point at Hermes's own
+	// OpenAI-compatible API server (BMO), used for CV alignment
+	// scoring. Optional: endpoints that don't score work fine without
+	// them. Never logged.
+	HermesAPIURL string
+	HermesAPIKey string
 }
 
 // Load reads configuration from the environment, applying defaults where
@@ -41,6 +47,8 @@ func Load() (Config, error) {
 		SupabaseJWTSecret:      os.Getenv("SUPABASE_JWT_SECRET"),
 		SupabaseURL:            os.Getenv("SUPABASE_URL"),
 		SupabaseServiceRoleKey: os.Getenv("SUPABASE_SERVICE_ROLE_KEY"),
+		HermesAPIURL:           os.Getenv("HERMES_API_URL"),
+		HermesAPIKey:           os.Getenv("HERMES_API_KEY"),
 	}
 	if cfg.Port == "" {
 		return Config{}, fmt.Errorf("config: API_PORT resolved empty")

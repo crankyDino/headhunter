@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 
+	"github.com/google/uuid"
+
 	"github.com/crankyDino/headhunter/api/internal/domain"
 	"github.com/crankyDino/headhunter/api/internal/infrastructure/db"
 )
@@ -62,6 +64,35 @@ func TestListingRepository_Upsert_UnsetRemoteType_DefaultsToUnknown(t *testing.T
 	}
 	if result.RemoteType != domain.RemoteTypeUnknown {
 		t.Fatalf("got RemoteType %q, want %q", result.RemoteType, domain.RemoteTypeUnknown)
+	}
+}
+
+func TestListingRepository_Get_FetchesByID(t *testing.T) {
+	pool := requirePool(t)
+	repo := db.NewListingRepository(pool)
+	ctx := context.Background()
+
+	created, err := repo.Upsert(ctx, sampleListing("ext-get"))
+	if err != nil {
+		t.Fatalf("Upsert: %v", err)
+	}
+
+	fetched, err := repo.Get(ctx, created.ID)
+	if err != nil {
+		t.Fatalf("Get: %v", err)
+	}
+	if fetched.Title != created.Title || fetched.ID != created.ID {
+		t.Fatalf("got %+v, want the same listing fetched by ID", fetched)
+	}
+}
+
+func TestListingRepository_Get_NotFound(t *testing.T) {
+	pool := requirePool(t)
+	repo := db.NewListingRepository(pool)
+	ctx := context.Background()
+
+	if _, err := repo.Get(ctx, uuid.New()); err != domain.ErrListingNotFound {
+		t.Fatalf("got %v, want ErrListingNotFound", err)
 	}
 }
 

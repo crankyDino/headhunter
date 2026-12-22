@@ -11,6 +11,35 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const getListing = `-- name: GetListing :one
+select id, source, external_id, job_key, title, company, location, remote_type, description, salary_min, salary_max, closing_date, posted_at, url, integrity_flags, created_at, updated_at from listings where id = $1
+`
+
+func (q *Queries) GetListing(ctx context.Context, id pgtype.UUID) (Listing, error) {
+	row := q.db.QueryRow(ctx, getListing, id)
+	var i Listing
+	err := row.Scan(
+		&i.ID,
+		&i.Source,
+		&i.ExternalID,
+		&i.JobKey,
+		&i.Title,
+		&i.Company,
+		&i.Location,
+		&i.RemoteType,
+		&i.Description,
+		&i.SalaryMin,
+		&i.SalaryMax,
+		&i.ClosingDate,
+		&i.PostedAt,
+		&i.Url,
+		&i.IntegrityFlags,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const listAllListings = `-- name: ListAllListings :many
 select id, source, external_id, job_key, title, company, location, remote_type, description, salary_min, salary_max, closing_date, posted_at, url, integrity_flags, created_at, updated_at from listings
 order by created_at desc

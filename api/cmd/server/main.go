@@ -13,7 +13,9 @@ import (
 	appcvt "github.com/crankyDino/headhunter/api/internal/application/cvtemplate"
 	appfeed "github.com/crankyDino/headhunter/api/internal/application/feed"
 	"github.com/crankyDino/headhunter/api/internal/application/ping"
+	appscoring "github.com/crankyDino/headhunter/api/internal/application/scoring"
 	appsp "github.com/crankyDino/headhunter/api/internal/application/searchprofile"
+	"github.com/crankyDino/headhunter/api/internal/infrastructure/agent"
 	"github.com/crankyDino/headhunter/api/internal/infrastructure/auth"
 	"github.com/crankyDino/headhunter/api/internal/infrastructure/config"
 	"github.com/crankyDino/headhunter/api/internal/infrastructure/db"
@@ -57,12 +59,17 @@ func main() {
 	settingsRepo := db.NewUserSettingsRepository(pool)
 	consentRepo := db.NewConsentRepository(pool)
 	cvTemplateRepo := db.NewCVTemplateRepository(pool)
+	listingRepo := db.NewListingRepository(pool)
 	verifier := auth.NewHS256Verifier(cfg.SupabaseJWTSecret)
 
 	// Storage is optional at startup — SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY
 	// unset just means a CV template upload will fail with a clear error
 	// at the handler, not that the whole server refuses to start.
 	templateStorage := storage.NewSupabaseStorageClient(cfg.SupabaseURL, cfg.SupabaseServiceRoleKey, cvTemplatesBucket)
+
+	// Same optional-at-startup treatment: no HERMES_API_URL/KEY just
+	// means POST /cvs/{id}/listings/{id}/score fails at the handler.
+	alignmentScorer := agent.NewHermesAgentClient(cfg.HermesAPIURL, cfg.HermesAPIKey)
 
 	m := mediator.New()
 	mediator.Register[ping.Query, ping.Response](m, ping.Handler{})
@@ -84,6 +91,7 @@ func main() {
 	mediator.Register[appcvt.UploadCommand, appcvt.TemplateResponse](m, appcvt.UploadHandler{Storage: templateStorage, Repo: cvTemplateRepo})
 	mediator.Register[appcvt.ListQuery, appcvt.ListResponse](m, appcvt.ListHandler{Repo: cvTemplateRepo})
 	mediator.Register[appcvt.DeleteCommand, appcvt.DeleteResponse](m, appcvt.DeleteHandler{Repo: cvTemplateRepo, Storage: templateStorage})
+	mediator.Register[appscoring.ScoreListingQuery, appscoring.ScoreListingResponse](m, appscoring.ScoreListingHandler{CVs: cvRepo, Listings: listingRepo, Scorer: alignmentScorer})
 
 	router := httpapi.NewRouter(m, verifier)
 
