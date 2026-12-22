@@ -9,6 +9,7 @@ import (
 	"net/http"
 
 	appcv "github.com/crankyDino/headhunter/api/internal/application/cv"
+	appfeed "github.com/crankyDino/headhunter/api/internal/application/feed"
 	"github.com/crankyDino/headhunter/api/internal/application/ping"
 	appsp "github.com/crankyDino/headhunter/api/internal/application/searchprofile"
 	"github.com/crankyDino/headhunter/api/internal/infrastructure/auth"
@@ -39,6 +40,7 @@ func main() {
 
 	cvRepo := db.NewCVRepository(pool)
 	spRepo := db.NewSearchProfileRepository(pool)
+	feedRepo := db.NewUserFeedRepository(pool)
 	verifier := auth.NewHS256Verifier(cfg.SupabaseJWTSecret)
 
 	m := mediator.New()
@@ -51,6 +53,7 @@ func main() {
 	mediator.Register[appsp.GetQuery, appsp.GetResponse](m, appsp.GetHandler{Repo: spRepo})
 	mediator.Register[appsp.UpdateCommand, appsp.UpdateResponse](m, appsp.UpdateHandler{Repo: spRepo})
 	mediator.Register[appsp.DeleteCommand, appsp.DeleteResponse](m, appsp.DeleteHandler{Repo: spRepo})
+	mediator.Register[appfeed.GetFeedQuery, appfeed.GetFeedResponse](m, appfeed.GetFeedHandler{Profiles: spRepo, Feed: feedRepo})
 
 	router := httpapi.NewRouter(m, verifier)
 

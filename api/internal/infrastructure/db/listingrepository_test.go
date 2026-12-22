@@ -48,6 +48,23 @@ func TestListingRepository_Upsert_CreatesThenUpdatesSameRow(t *testing.T) {
 	}
 }
 
+func TestListingRepository_Upsert_UnsetRemoteType_DefaultsToUnknown(t *testing.T) {
+	pool := requirePool(t)
+	repo := db.NewListingRepository(pool)
+	ctx := context.Background()
+
+	listing := sampleListing("ext-remote-type-default")
+	listing.RemoteType = "" // zero value — must not hit the DB as an invalid enum literal
+
+	result, err := repo.Upsert(ctx, listing)
+	if err != nil {
+		t.Fatalf("Upsert with unset RemoteType: %v", err)
+	}
+	if result.RemoteType != domain.RemoteTypeUnknown {
+		t.Fatalf("got RemoteType %q, want %q", result.RemoteType, domain.RemoteTypeUnknown)
+	}
+}
+
 func TestListingRepository_Upsert_PersistsIntegrityFlags(t *testing.T) {
 	pool := requirePool(t)
 	repo := db.NewListingRepository(pool)

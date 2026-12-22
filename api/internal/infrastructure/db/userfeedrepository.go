@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/crankyDino/headhunter/api/internal/domain"
@@ -56,4 +57,40 @@ func (r *UserFeedRepository) Upsert(ctx context.Context, entry domain.UserFeedEn
 		ListingID:       listingID,
 		SalaryFlagged:   row.SalaryFlagged,
 	}, nil
+}
+
+func (r *UserFeedRepository) ListForProfile(ctx context.Context, userID, searchProfileID uuid.UUID) ([]domain.FeedItem, error) {
+	rows, err := r.q.ListFeedForProfile(ctx, sqlcgen.ListFeedForProfileParams{
+		UserID:          toPgUUID(userID),
+		SearchProfileID: toPgUUID(searchProfileID),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("db: list feed for profile: %w", err)
+	}
+
+	items := make([]domain.FeedItem, 0, len(rows))
+	for _, row := range rows {
+		listing, err := rowToListing(sqlcgen.Listing{
+			ID:             row.ID,
+			Source:         row.Source,
+			ExternalID:     row.ExternalID,
+			JobKey:         row.JobKey,
+			Title:          row.Title,
+			Company:        row.Company,
+			Location:       row.Location,
+			RemoteType:     row.RemoteType,
+			Description:    row.Description,
+			SalaryMin:      row.SalaryMin,
+			SalaryMax:      row.SalaryMax,
+			ClosingDate:    row.ClosingDate,
+			PostedAt:       row.PostedAt,
+			Url:            row.Url,
+			IntegrityFlags: row.IntegrityFlags,
+		})
+		if err != nil {
+			return nil, err
+		}
+		items = append(items, domain.FeedItem{Listing: listing, SalaryFlagged: row.SalaryFlagged})
+	}
+	return items, nil
 }
