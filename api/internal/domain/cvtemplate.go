@@ -44,4 +44,8 @@ type CVTemplateRepository interface {
 type TemplateStorage interface {
 	Upload(ctx context.Context, path string, contentType string, body []byte) error
 	Delete(ctx context.Context, path string) error
+	// Download fetches the raw template bytes — used when rendering a
+	// CV, which needs the actual template content, not just its
+	// metadata row.
+	Download(ctx context.Context, path string) ([]byte, error)
 }

@@ -59,6 +59,29 @@ func (c *SupabaseStorageClient) Upload(ctx context.Context, path string, content
 	return nil
 }
 
+func (c *SupabaseStorageClient) Download(ctx context.Context, path string) ([]byte, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.objectURL(path), nil)
+	if err != nil {
+		return nil, fmt.Errorf("storage: build download request: %w", err)
+	}
+	req.Header.Set("Authorization", "Bearer "+c.serviceRoleKey)
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("storage: download request: %w", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("storage: read download response: %w", err)
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return nil, fmt.Errorf("storage: download failed with status %d: %s", resp.StatusCode, body)
+	}
+	return body, nil
+}
+
 func (c *SupabaseStorageClient) Delete(ctx context.Context, path string) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodDelete, c.objectURL(path), nil)
 	if err != nil {

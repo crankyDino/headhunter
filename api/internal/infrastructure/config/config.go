@@ -30,6 +30,15 @@ type Config struct {
 	// them. Never logged.
 	HermesAPIURL string
 	HermesAPIKey string
+	// BunPath, CVRenderCLIPath and ChromiumPath configure the CV
+	// render worker (see workers/cv-render). BunPath defaults to
+	// "bun" (resolved via PATH); the other two have no default since
+	// they're host-specific paths — see workers/cv-render/README.md.
+	// Optional: endpoints that don't render CVs work fine without
+	// them.
+	BunPath         string
+	CVRenderCLIPath string
+	ChromiumPath    string
 }
 
 // Load reads configuration from the environment, applying defaults where
@@ -49,6 +58,12 @@ func Load() (Config, error) {
 		SupabaseServiceRoleKey: os.Getenv("SUPABASE_SERVICE_ROLE_KEY"),
 		HermesAPIURL:           os.Getenv("HERMES_API_URL"),
 		HermesAPIKey:           os.Getenv("HERMES_API_KEY"),
+		BunPath:                os.Getenv("BUN_PATH"),
+		CVRenderCLIPath:        os.Getenv("CV_RENDER_CLI_PATH"),
+		ChromiumPath:           os.Getenv("CHROMIUM_PATH"),
+	}
+	if cfg.BunPath == "" {
+		cfg.BunPath = "bun"
 	}
 	if cfg.Port == "" {
 		return Config{}, fmt.Errorf("config: API_PORT resolved empty")

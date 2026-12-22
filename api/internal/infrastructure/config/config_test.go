@@ -79,6 +79,18 @@ func TestLoad_ReadsHermesAPISettings(t *testing.T) {
 	}
 }
 
+func TestLoad_BunPathDefaultsToBun(t *testing.T) {
+	t.Setenv("BUN_PATH", "")
+
+	cfg, err := config.Load()
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.BunPath != "bun" {
+		t.Fatalf("got BunPath %q, want default %q", cfg.BunPath, "bun")
+	}
+}
+
 func TestLoad_SupabaseStorageSettingsAreOptional(t *testing.T) {
 	t.Setenv("SUPABASE_URL", "")
 	t.Setenv("SUPABASE_SERVICE_ROLE_KEY", "")
