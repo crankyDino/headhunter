@@ -8,6 +8,7 @@ import (
 	"log"
 	"net/http"
 
+	appaccount "github.com/crankyDino/headhunter/api/internal/application/account"
 	appcv "github.com/crankyDino/headhunter/api/internal/application/cv"
 	appfeed "github.com/crankyDino/headhunter/api/internal/application/feed"
 	"github.com/crankyDino/headhunter/api/internal/application/ping"
@@ -54,6 +55,7 @@ func main() {
 	mediator.Register[appsp.UpdateCommand, appsp.UpdateResponse](m, appsp.UpdateHandler{Repo: spRepo})
 	mediator.Register[appsp.DeleteCommand, appsp.DeleteResponse](m, appsp.DeleteHandler{Repo: spRepo})
 	mediator.Register[appfeed.GetFeedQuery, appfeed.GetFeedResponse](m, appfeed.GetFeedHandler{Profiles: spRepo, Feed: feedRepo})
+	mediator.Register[appaccount.ExportDataQuery, appaccount.ExportDataResponse](m, appaccount.ExportDataHandler{CVs: cvRepo, SearchProfiles: spRepo})
 
 	router := httpapi.NewRouter(m, verifier)
 
