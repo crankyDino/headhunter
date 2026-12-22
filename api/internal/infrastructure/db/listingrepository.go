@@ -35,6 +35,14 @@ func (r *ListingRepository) Upsert(ctx context.Context, listing domain.Listing) 
 		integrityFlags = []string{}
 	}
 
+	// domain.RemoteType's zero value is "" (unset), which isn't a valid
+	// remote_type enum value — default to Unknown rather than let every
+	// caller remember to set it explicitly.
+	remoteType := listing.RemoteType
+	if remoteType == "" {
+		remoteType = domain.RemoteTypeUnknown
+	}
+
 	row, err := r.q.UpsertListingBySourceAndExternalID(ctx, sqlcgen.UpsertListingBySourceAndExternalIDParams{
 		Source:         listing.Source,
 		ExternalID:     listing.ExternalID,
@@ -42,7 +50,7 @@ func (r *ListingRepository) Upsert(ctx context.Context, listing domain.Listing) 
 		Title:          listing.Title,
 		Company:        listing.Company,
 		Location:       listing.Location,
-		RemoteType:     sqlcgen.RemoteType(listing.RemoteType),
+		RemoteType:     sqlcgen.RemoteType(remoteType),
 		Description:    listing.Description,
 		SalaryMin:      toPgInt4(listing.SalaryMin),
 		SalaryMax:      toPgInt4(listing.SalaryMax),
