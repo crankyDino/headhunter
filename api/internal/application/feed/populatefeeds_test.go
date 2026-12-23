@@ -39,6 +39,10 @@ func (f *fakeUserFeedWriter) ListForProfile(context.Context, uuid.UUID, uuid.UUI
 	panic("not used by these tests")
 }
 
+func (f *fakeUserFeedWriter) UpdateStatus(context.Context, uuid.UUID, uuid.UUID, domain.FeedStatus) (domain.UserFeedEntry, error) {
+	panic("not used by these tests")
+}
+
 type fakeUserSettingsLister struct {
 	pausedUsers map[uuid.UUID]bool
 }
