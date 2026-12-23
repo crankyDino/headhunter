@@ -15,7 +15,7 @@ const listFeedForProfile = `-- name: ListFeedForProfile :many
 select l.id, l.source, l.external_id, l.job_key, l.title, l.company,
        l.location, l.remote_type, l.description, l.salary_min,
        l.salary_max, l.closing_date, l.posted_at, l.url,
-       l.integrity_flags, uf.salary_flagged
+       l.integrity_flags, uf.id as feed_entry_id, uf.salary_flagged, uf.status
 from user_feed uf
 join listings l on l.id = uf.listing_id
 where uf.user_id = $1 and uf.search_profile_id = $2
@@ -43,7 +43,9 @@ type ListFeedForProfileRow struct {
 	PostedAt       pgtype.Timestamptz `json:"posted_at"`
 	Url            string             `json:"url"`
 	IntegrityFlags []string           `json:"integrity_flags"`
+	FeedEntryID    pgtype.UUID        `json:"feed_entry_id"`
 	SalaryFlagged  bool               `json:"salary_flagged"`
+	Status         FeedStatus         `json:"status"`
 }
 
 func (q *Queries) ListFeedForProfile(ctx context.Context, arg ListFeedForProfileParams) ([]ListFeedForProfileRow, error) {
@@ -71,7 +73,9 @@ func (q *Queries) ListFeedForProfile(ctx context.Context, arg ListFeedForProfile
 			&i.PostedAt,
 			&i.Url,
 			&i.IntegrityFlags,
+			&i.FeedEntryID,
 			&i.SalaryFlagged,
+			&i.Status,
 		); err != nil {
 			return nil, err
 		}
@@ -83,12 +87,44 @@ func (q *Queries) ListFeedForProfile(ctx context.Context, arg ListFeedForProfile
 	return items, nil
 }
 
+const updateUserFeedStatus = `-- name: UpdateUserFeedStatus :one
+update user_feed
+set status = $3
+where id = $1 and user_id = $2
+returning id, user_id, search_profile_id, listing_id, salary_flagged, status, created_at
+`
+
+type UpdateUserFeedStatusParams struct {
+	ID     pgtype.UUID `json:"id"`
+	UserID pgtype.UUID `json:"user_id"`
+	Status FeedStatus  `json:"status"`
+}
+
+// Scoped by user_id (ADR-0003/AGENTS.md rule 3) so a user can never
+// touch another user's feed entry even though the id itself is
+// globally unique — returns no row (caller treats as not-found) if
+// the (id, user_id) pair doesn't match.
+func (q *Queries) UpdateUserFeedStatus(ctx context.Context, arg UpdateUserFeedStatusParams) (UserFeed, error) {
+	row := q.db.QueryRow(ctx, updateUserFeedStatus, arg.ID, arg.UserID, arg.Status)
+	var i UserFeed
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.SearchProfileID,
+		&i.ListingID,
+		&i.SalaryFlagged,
+		&i.Status,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const upsertUserFeedEntry = `-- name: UpsertUserFeedEntry :one
 insert into user_feed (user_id, search_profile_id, listing_id, salary_flagged)
 values ($1, $2, $3, $4)
 on conflict (search_profile_id, listing_id) do update set
     salary_flagged = excluded.salary_flagged
-returning id, user_id, search_profile_id, listing_id, salary_flagged, created_at
+returning id, user_id, search_profile_id, listing_id, salary_flagged, status, created_at
 `
 
 type UpsertUserFeedEntryParams struct {
@@ -112,6 +148,7 @@ func (q *Queries) UpsertUserFeedEntry(ctx context.Context, arg UpsertUserFeedEnt
 		&i.SearchProfileID,
 		&i.ListingID,
 		&i.SalaryFlagged,
+		&i.Status,
 		&i.CreatedAt,
 	)
 	return i, err

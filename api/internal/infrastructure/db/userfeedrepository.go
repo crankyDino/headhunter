@@ -2,9 +2,11 @@ package db
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/crankyDino/headhunter/api/internal/domain"
@@ -33,7 +35,25 @@ func (r *UserFeedRepository) Upsert(ctx context.Context, entry domain.UserFeedEn
 	if err != nil {
 		return domain.UserFeedEntry{}, fmt.Errorf("db: upsert user feed entry: %w", err)
 	}
+	return rowToUserFeedEntry(row)
+}
 
+func (r *UserFeedRepository) UpdateStatus(ctx context.Context, userID, feedEntryID uuid.UUID, status domain.FeedStatus) (domain.UserFeedEntry, error) {
+	row, err := r.q.UpdateUserFeedStatus(ctx, sqlcgen.UpdateUserFeedStatusParams{
+		ID:     toPgUUID(feedEntryID),
+		UserID: toPgUUID(userID),
+		Status: sqlcgen.FeedStatus(status),
+	})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return domain.UserFeedEntry{}, domain.ErrFeedEntryNotFound
+		}
+		return domain.UserFeedEntry{}, fmt.Errorf("db: update user feed status: %w", err)
+	}
+	return rowToUserFeedEntry(row)
+}
+
+func rowToUserFeedEntry(row sqlcgen.UserFeed) (domain.UserFeedEntry, error) {
 	id, err := fromPgUUID(row.ID)
 	if err != nil {
 		return domain.UserFeedEntry{}, err
@@ -56,6 +76,7 @@ func (r *UserFeedRepository) Upsert(ctx context.Context, entry domain.UserFeedEn
 		SearchProfileID: profileID,
 		ListingID:       listingID,
 		SalaryFlagged:   row.SalaryFlagged,
+		Status:          domain.FeedStatus(row.Status),
 	}, nil
 }
 
@@ -90,7 +111,16 @@ func (r *UserFeedRepository) ListForProfile(ctx context.Context, userID, searchP
 		if err != nil {
 			return nil, err
 		}
-		items = append(items, domain.FeedItem{Listing: listing, SalaryFlagged: row.SalaryFlagged})
+		feedEntryID, err := fromPgUUID(row.FeedEntryID)
+		if err != nil {
+			return nil, err
+		}
+		items = append(items, domain.FeedItem{
+			FeedEntryID:   feedEntryID,
+			Listing:       listing,
+			SalaryFlagged: row.SalaryFlagged,
+			Status:        domain.FeedStatus(row.Status),
+		})
 	}
 	return items, nil
 }

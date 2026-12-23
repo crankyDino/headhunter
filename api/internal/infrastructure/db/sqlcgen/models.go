@@ -11,6 +11,49 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type FeedStatus string
+
+const (
+	FeedStatusNew      FeedStatus = "new"
+	FeedStatusTailored FeedStatus = "tailored"
+	FeedStatusApplied  FeedStatus = "applied"
+)
+
+func (e *FeedStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = FeedStatus(s)
+	case string:
+		*e = FeedStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for FeedStatus: %T", src)
+	}
+	return nil
+}
+
+type NullFeedStatus struct {
+	FeedStatus FeedStatus `json:"feed_status"`
+	Valid      bool       `json:"valid"` // Valid is true if FeedStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullFeedStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.FeedStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.FeedStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullFeedStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.FeedStatus), nil
+}
+
 type RemoteType string
 
 const (
@@ -148,6 +191,7 @@ type UserFeed struct {
 	SearchProfileID pgtype.UUID        `json:"search_profile_id"`
 	ListingID       pgtype.UUID        `json:"listing_id"`
 	SalaryFlagged   bool               `json:"salary_flagged"`
+	Status          FeedStatus         `json:"status"`
 	CreatedAt       pgtype.Timestamptz `json:"created_at"`
 }
 

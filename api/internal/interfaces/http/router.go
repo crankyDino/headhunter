@@ -30,6 +30,7 @@ func NewRouter(m *mediator.Mediator, verifier domain.TokenVerifier) http.Handler
 	mux.Handle("PATCH /search-profiles/{id}", auth(updateSearchProfileHandler(m)))
 	mux.Handle("DELETE /search-profiles/{id}", auth(deleteSearchProfileHandler(m)))
 	mux.Handle("GET /search-profiles/{id}/feed", auth(getFeedHandler(m)))
+	mux.Handle("PATCH /feed/{id}/status", auth(updateFeedStatusHandler(m)))
 	mux.Handle("GET /me/export", auth(exportMyDataHandler(m)))
 	mux.Handle("DELETE /me", auth(deleteMyAccountHandler(m)))
 	mux.Handle("GET /me/settings", auth(getMySettingsHandler(m)))
