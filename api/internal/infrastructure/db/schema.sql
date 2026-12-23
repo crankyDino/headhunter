@@ -119,11 +119,15 @@ create table if not exists cv_templates (
     created_at      timestamptz not null default now()
 );
 
+create type feed_status as enum ('new', 'tailored', 'applied');
+
+-- Mirrors supabase/migrations/0009_user_feed_status.sql's added column
 create table if not exists user_feed (
     id                  uuid primary key default gen_random_uuid(),
     user_id             uuid not null references auth.users(id) on delete cascade,
     search_profile_id   uuid not null references search_profiles(id) on delete cascade,
     listing_id          uuid not null references listings(id) on delete cascade,
     salary_flagged      boolean not null default false,
+    status              feed_status not null default 'new',
     created_at          timestamptz not null default now()
 );
