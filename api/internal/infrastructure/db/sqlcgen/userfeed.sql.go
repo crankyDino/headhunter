@@ -15,7 +15,12 @@ const listFeedForProfile = `-- name: ListFeedForProfile :many
 select l.id, l.source, l.external_id, l.job_key, l.title, l.company,
        l.location, l.remote_type, l.description, l.salary_min,
        l.salary_max, l.closing_date, l.posted_at, l.url,
-       l.integrity_flags, uf.id as feed_entry_id, uf.salary_flagged, uf.status
+       l.integrity_flags, uf.id as feed_entry_id, uf.salary_flagged, uf.status,
+       coalesce((
+           select array_agg(r.slug order by r.slug)
+           from listing_roles lr join roles r on r.id = lr.role_id
+           where lr.listing_id = l.id
+       ), '{}')::text[] as role_slugs
 from user_feed uf
 join listings l on l.id = uf.listing_id
 where uf.user_id = $1 and uf.search_profile_id = $2
@@ -46,6 +51,7 @@ type ListFeedForProfileRow struct {
 	FeedEntryID    pgtype.UUID        `json:"feed_entry_id"`
 	SalaryFlagged  bool               `json:"salary_flagged"`
 	Status         FeedStatus         `json:"status"`
+	RoleSlugs      []string           `json:"role_slugs"`
 }
 
 func (q *Queries) ListFeedForProfile(ctx context.Context, arg ListFeedForProfileParams) ([]ListFeedForProfileRow, error) {
@@ -76,6 +82,7 @@ func (q *Queries) ListFeedForProfile(ctx context.Context, arg ListFeedForProfile
 			&i.FeedEntryID,
 			&i.SalaryFlagged,
 			&i.Status,
+			&i.RoleSlugs,
 		); err != nil {
 			return nil, err
 		}

@@ -53,6 +53,7 @@ func main() {
 
 	listingRepo := db.NewListingRepository(pool)
 	companyRepo := db.NewSourceCompanyRepository(pool)
+	roleRepo := db.NewRoleRepository(pool)
 	client := &http.Client{Timeout: 15 * time.Second}
 
 	switch {
@@ -73,22 +74,22 @@ func main() {
 			return
 		}
 		for _, c := range companies {
-			runOne(ctx, client, listingRepo, c.Platform, c.CompanySlug, *schema)
+			runOne(ctx, client, listingRepo, roleRepo, c.Platform, c.CompanySlug, *schema)
 		}
 
 	default:
-		runOne(ctx, client, listingRepo, *platform, *company, *schema)
+		runOne(ctx, client, listingRepo, roleRepo, *platform, *company, *schema)
 	}
 }
 
-func runOne(ctx context.Context, client *http.Client, repo domain.ListingRepository, platform, company, schema string) {
+func runOne(ctx context.Context, client *http.Client, repo domain.ListingRepository, roles domain.RoleRepository, platform, company, schema string) {
 	src, err := ingestion.NewSource(platform, client)
 	if err != nil {
 		log.Printf("skipping %s/%s: %v", platform, company, err)
 		return
 	}
 
-	h := appingest.IngestCompanyHandler{Source: src, Repo: repo}
+	h := appingest.IngestCompanyHandler{Source: src, Repo: repo, Roles: roles}
 	resp, err := h.Handle(ctx, appingest.IngestCompanyCommand{CompanySlug: company})
 	if err != nil {
 		log.Printf("ingest %s/%s failed: %v", platform, company, err)

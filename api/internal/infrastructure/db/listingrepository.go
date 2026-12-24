@@ -65,7 +65,17 @@ func (r *ListingRepository) Upsert(ctx context.Context, listing domain.Listing) 
 	if err != nil {
 		return domain.Listing{}, fmt.Errorf("db: upsert listing: %w", err)
 	}
-	return rowToListing(row)
+	// Upsert itself never carries role_slugs (tagging is a separate
+	// step — RoleRepository.TagListing, run after Upsert by the
+	// ingestion handler), so this always returns an empty RoleSlugs;
+	// callers that need the tagged slugs call Get afterward.
+	return rowToListing(listingFields{
+		ID: row.ID, Source: row.Source, ExternalID: row.ExternalID, JobKey: row.JobKey,
+		Title: row.Title, Company: row.Company, Location: row.Location, RemoteType: row.RemoteType,
+		Description: row.Description, SalaryMin: row.SalaryMin, SalaryMax: row.SalaryMax,
+		ClosingDate: row.ClosingDate, PostedAt: row.PostedAt, Url: row.Url,
+		IntegrityFlags: row.IntegrityFlags,
+	})
 }
 
 func (r *ListingRepository) List(ctx context.Context) ([]domain.Listing, error) {
@@ -75,7 +85,13 @@ func (r *ListingRepository) List(ctx context.Context) ([]domain.Listing, error) 
 	}
 	listings := make([]domain.Listing, 0, len(rows))
 	for _, row := range rows {
-		l, err := rowToListing(row)
+		l, err := rowToListing(listingFields{
+			ID: row.ID, Source: row.Source, ExternalID: row.ExternalID, JobKey: row.JobKey,
+			Title: row.Title, Company: row.Company, Location: row.Location, RemoteType: row.RemoteType,
+			Description: row.Description, SalaryMin: row.SalaryMin, SalaryMax: row.SalaryMax,
+			ClosingDate: row.ClosingDate, PostedAt: row.PostedAt, Url: row.Url,
+			IntegrityFlags: row.IntegrityFlags, RoleSlugs: row.RoleSlugs,
+		})
 		if err != nil {
 			return nil, err
 		}
@@ -92,10 +108,39 @@ func (r *ListingRepository) Get(ctx context.Context, id uuid.UUID) (domain.Listi
 		}
 		return domain.Listing{}, fmt.Errorf("db: get listing: %w", err)
 	}
-	return rowToListing(row)
+	return rowToListing(listingFields{
+		ID: row.ID, Source: row.Source, ExternalID: row.ExternalID, JobKey: row.JobKey,
+		Title: row.Title, Company: row.Company, Location: row.Location, RemoteType: row.RemoteType,
+		Description: row.Description, SalaryMin: row.SalaryMin, SalaryMax: row.SalaryMax,
+		ClosingDate: row.ClosingDate, PostedAt: row.PostedAt, Url: row.Url,
+		IntegrityFlags: row.IntegrityFlags, RoleSlugs: row.RoleSlugs,
+	})
 }
 
-func rowToListing(row sqlcgen.Listing) (domain.Listing, error) {
+// listingFields is the common shape shared by sqlcgen.Listing and the
+// role-slugs-augmented row types (ListAllListingsRow/GetListingRow) —
+// lets rowToListing stay a single function instead of being
+// duplicated per generated row type.
+type listingFields struct {
+	ID             pgtype.UUID
+	Source         string
+	ExternalID     string
+	JobKey         string
+	Title          string
+	Company        string
+	Location       string
+	RemoteType     sqlcgen.RemoteType
+	Description    string
+	SalaryMin      pgtype.Int4
+	SalaryMax      pgtype.Int4
+	ClosingDate    pgtype.Date
+	PostedAt       pgtype.Timestamptz
+	Url            string
+	IntegrityFlags []string
+	RoleSlugs      []string
+}
+
+func rowToListing(row listingFields) (domain.Listing, error) {
 	id, err := fromPgUUID(row.ID)
 	if err != nil {
 		return domain.Listing{}, err
@@ -116,6 +161,7 @@ func rowToListing(row sqlcgen.Listing) (domain.Listing, error) {
 		PostedAt:       fromPgTimestamptz(row.PostedAt),
 		URL:            row.Url,
 		IntegrityFlags: row.IntegrityFlags,
+		RoleSlugs:      row.RoleSlugs,
 	}, nil
 }
 

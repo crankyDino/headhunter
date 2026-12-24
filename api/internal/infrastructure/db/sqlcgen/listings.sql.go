@@ -12,12 +12,40 @@ import (
 )
 
 const getListing = `-- name: GetListing :one
-select id, source, external_id, job_key, title, company, location, remote_type, description, salary_min, salary_max, closing_date, posted_at, url, integrity_flags, created_at, updated_at from listings where id = $1
+select l.id, l.source, l.external_id, l.job_key, l.title, l.company, l.location, l.remote_type, l.description, l.salary_min, l.salary_max, l.closing_date, l.posted_at, l.url, l.integrity_flags, l.created_at, l.updated_at,
+    coalesce((
+        select array_agg(r.slug order by r.slug)
+        from listing_roles lr join roles r on r.id = lr.role_id
+        where lr.listing_id = l.id
+    ), '{}')::text[] as role_slugs
+from listings l
+where l.id = $1
 `
 
-func (q *Queries) GetListing(ctx context.Context, id pgtype.UUID) (Listing, error) {
+type GetListingRow struct {
+	ID             pgtype.UUID        `json:"id"`
+	Source         string             `json:"source"`
+	ExternalID     string             `json:"external_id"`
+	JobKey         string             `json:"job_key"`
+	Title          string             `json:"title"`
+	Company        string             `json:"company"`
+	Location       string             `json:"location"`
+	RemoteType     RemoteType         `json:"remote_type"`
+	Description    string             `json:"description"`
+	SalaryMin      pgtype.Int4        `json:"salary_min"`
+	SalaryMax      pgtype.Int4        `json:"salary_max"`
+	ClosingDate    pgtype.Date        `json:"closing_date"`
+	PostedAt       pgtype.Timestamptz `json:"posted_at"`
+	Url            string             `json:"url"`
+	IntegrityFlags []string           `json:"integrity_flags"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+	RoleSlugs      []string           `json:"role_slugs"`
+}
+
+func (q *Queries) GetListing(ctx context.Context, id pgtype.UUID) (GetListingRow, error) {
 	row := q.db.QueryRow(ctx, getListing, id)
-	var i Listing
+	var i GetListingRow
 	err := row.Scan(
 		&i.ID,
 		&i.Source,
@@ -36,24 +64,52 @@ func (q *Queries) GetListing(ctx context.Context, id pgtype.UUID) (Listing, erro
 		&i.IntegrityFlags,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.RoleSlugs,
 	)
 	return i, err
 }
 
 const listAllListings = `-- name: ListAllListings :many
-select id, source, external_id, job_key, title, company, location, remote_type, description, salary_min, salary_max, closing_date, posted_at, url, integrity_flags, created_at, updated_at from listings
-order by created_at desc
+select l.id, l.source, l.external_id, l.job_key, l.title, l.company, l.location, l.remote_type, l.description, l.salary_min, l.salary_max, l.closing_date, l.posted_at, l.url, l.integrity_flags, l.created_at, l.updated_at,
+    coalesce((
+        select array_agg(r.slug order by r.slug)
+        from listing_roles lr join roles r on r.id = lr.role_id
+        where lr.listing_id = l.id
+    ), '{}')::text[] as role_slugs
+from listings l
+order by l.created_at desc
 `
 
-func (q *Queries) ListAllListings(ctx context.Context) ([]Listing, error) {
+type ListAllListingsRow struct {
+	ID             pgtype.UUID        `json:"id"`
+	Source         string             `json:"source"`
+	ExternalID     string             `json:"external_id"`
+	JobKey         string             `json:"job_key"`
+	Title          string             `json:"title"`
+	Company        string             `json:"company"`
+	Location       string             `json:"location"`
+	RemoteType     RemoteType         `json:"remote_type"`
+	Description    string             `json:"description"`
+	SalaryMin      pgtype.Int4        `json:"salary_min"`
+	SalaryMax      pgtype.Int4        `json:"salary_max"`
+	ClosingDate    pgtype.Date        `json:"closing_date"`
+	PostedAt       pgtype.Timestamptz `json:"posted_at"`
+	Url            string             `json:"url"`
+	IntegrityFlags []string           `json:"integrity_flags"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+	RoleSlugs      []string           `json:"role_slugs"`
+}
+
+func (q *Queries) ListAllListings(ctx context.Context) ([]ListAllListingsRow, error) {
 	rows, err := q.db.Query(ctx, listAllListings)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Listing
+	var items []ListAllListingsRow
 	for rows.Next() {
-		var i Listing
+		var i ListAllListingsRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Source,
@@ -72,6 +128,7 @@ func (q *Queries) ListAllListings(ctx context.Context) ([]Listing, error) {
 			&i.IntegrityFlags,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.RoleSlugs,
 		); err != nil {
 			return nil, err
 		}
