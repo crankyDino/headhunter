@@ -136,3 +136,90 @@ func TestHermesAgentClient_ScoreAlignment_NonOKResponse_ReturnsError(t *testing.
 		t.Fatal("expected an error for a non-2xx response, got nil")
 	}
 }
+
+func tailoredCVResponse(summary string, skills []string, experience []map[string]any) string {
+	body, _ := json.Marshal(map[string]any{
+		"summary":    summary,
+		"skills":     skills,
+		"experience": experience,
+	})
+	return string(body)
+}
+
+func TestHermesAgentClient_TailorCV_ParsesReorderedResponse(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(chatCompletionResponse(tailoredCVResponse(
+			"Backend engineer specializing in Go and distributed payments systems.",
+			[]string{"Kubernetes", "Go", "Postgres"},
+			[]map[string]any{
+				{"employer": "Acme Corp", "title": "Senior Go Engineer", "start_date": "", "end_date": "", "bullets": []string{"Designed and shipped the payments platform end to end"}},
+			},
+		))))
+	}))
+	defer server.Close()
+
+	client := agent.NewHermesAgentClient(server.URL, "test-key")
+	tailored, err := client.TailorCV(context.Background(), sampleCV(), sampleListing())
+	if err != nil {
+		t.Fatalf("TailorCV: %v", err)
+	}
+	if tailored.Summary == "" || tailored.Summary == sampleCV().Summary {
+		t.Fatalf("expected a reworded summary, got %q", tailored.Summary)
+	}
+	if len(tailored.Experience) != 1 || tailored.Experience[0].Employer != "Acme Corp" {
+		t.Fatalf("got Experience %+v, want the one real entry preserved", tailored.Experience)
+	}
+	// Contact and References must never come from the model — they
+	// pass through from the original, untouched, since they were
+	// never even sent to the LLM in the first place.
+	if tailored.Contact != sampleCV().Contact {
+		t.Fatalf("got Contact %+v, want it preserved unchanged from the original CV", tailored.Contact)
+	}
+}
+
+func TestHermesAgentClient_TailorCV_StripsPIIBeforeSending(t *testing.T) {
+	var gotRequestBody []byte
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotRequestBody, _ = io.ReadAll(r.Body)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(chatCompletionResponse(tailoredCVResponse(
+			"Backend engineer.", []string{"Go"},
+			[]map[string]any{{"employer": "Acme Corp", "title": "Senior Go Engineer", "start_date": "", "end_date": "", "bullets": []string{"Built the payments service"}}},
+		))))
+	}))
+	defer server.Close()
+
+	client := agent.NewHermesAgentClient(server.URL, "test-key")
+	if _, err := client.TailorCV(context.Background(), sampleCV(), sampleListing()); err != nil {
+		t.Fatalf("TailorCV: %v", err)
+	}
+
+	body := string(gotRequestBody)
+	forbidden := []string{"ashley@example.invalid", "+278****4567", "123 Main St", "jane@example.invalid", "Ashley Example", "Jane Referee"}
+	for _, f := range forbidden {
+		if strings.Contains(body, f) {
+			t.Fatalf("request body contains %q — PII leaked into the LLM payload, firewall failed", f)
+		}
+	}
+}
+
+func TestHermesAgentClient_TailorCV_InventedEmployer_RejectedNotPassedThrough(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(chatCompletionResponse(tailoredCVResponse(
+			"Backend engineer.", []string{"Go"},
+			[]map[string]any{
+				{"employer": "Acme Corp", "title": "Senior Go Engineer", "start_date": "", "end_date": "", "bullets": []string{"Built the payments service"}},
+				{"employer": "Initech", "title": "Consultant", "start_date": "2024", "end_date": "2025", "bullets": []string{"Invented role"}},
+			},
+		))))
+	}))
+	defer server.Close()
+
+	client := agent.NewHermesAgentClient(server.URL, "test-key")
+	_, err := client.TailorCV(context.Background(), sampleCV(), sampleListing())
+	if err == nil {
+		t.Fatal("expected an error when the model invents an employer not in the source CV, got nil — the safety net must reject, not pass through")
+	}
+}
