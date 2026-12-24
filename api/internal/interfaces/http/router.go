@@ -46,6 +46,7 @@ func NewRouter(m *mediator.Mediator, verifier domain.TokenVerifier) http.Handler
 	mux.Handle("GET /cv-templates/{id}/render", auth(renderCVHandler(m)))
 	mux.Handle("GET /roles", auth(listRolesHandler(m)))
 	mux.Handle("GET /roles/suggest", auth(suggestRolesHandler(m)))
+	mux.Handle("GET /jobs/{id}", auth(getJobHandler(m)))
 
 	return mux
 }

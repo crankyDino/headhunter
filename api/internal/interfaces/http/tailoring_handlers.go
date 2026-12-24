@@ -7,11 +7,13 @@ import (
 
 	"github.com/google/uuid"
 
-	apptailoring "github.com/crankyDino/headhunter/api/internal/application/tailoring"
+	appjobs "github.com/crankyDino/headhunter/api/internal/application/jobs"
 	"github.com/crankyDino/headhunter/api/internal/domain"
 	"github.com/crankyDino/headhunter/api/internal/platform/mediator"
 )
 
+// tailorCVHandler no longer tailors inline — it enqueues a job and
+// returns immediately (202), same rationale as scoreListingHandler.
 func tailorCVHandler(m *mediator.Mediator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		userID, ok := UserIDFromContext(r.Context())
@@ -31,7 +33,7 @@ func tailorCVHandler(m *mediator.Mediator) http.HandlerFunc {
 			return
 		}
 
-		resp, err := mediator.Send[apptailoring.TailorCVQuery, apptailoring.TailorCVResponse](r.Context(), m, apptailoring.TailorCVQuery{
+		resp, err := mediator.Send[appjobs.EnqueueTailorJobCommand, appjobs.EnqueueJobResponse](r.Context(), m, appjobs.EnqueueTailorJobCommand{
 			UserID: userID, CVID: cvID, ListingID: listingID,
 		})
 		if err != nil {
@@ -39,15 +41,12 @@ func tailorCVHandler(m *mediator.Mediator) http.HandlerFunc {
 				http.Error(w, "not found", http.StatusNotFound)
 				return
 			}
-			// Covers both transport failures and a rejected/invented
-			// tailoring result (domain.ValidateTailoredCV failing in
-			// the CVTailor implementation) — neither must ever look
-			// like success to the caller.
 			http.Error(w, "internal error", http.StatusInternalServerError)
 			return
 		}
 
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]domain.CV{"cv": resp.CV})
+		w.WriteHeader(http.StatusAccepted)
+		_ = json.NewEncoder(w).Encode(enqueueJobResponseBody{JobID: resp.Job.ID.String()})
 	}
 }
