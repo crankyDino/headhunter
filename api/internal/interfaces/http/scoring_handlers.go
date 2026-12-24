@@ -7,17 +7,19 @@ import (
 
 	"github.com/google/uuid"
 
-	appscoring "github.com/crankyDino/headhunter/api/internal/application/scoring"
+	appjobs "github.com/crankyDino/headhunter/api/internal/application/jobs"
 	"github.com/crankyDino/headhunter/api/internal/domain"
 	"github.com/crankyDino/headhunter/api/internal/platform/mediator"
 )
 
-type alignmentScoreResponseBody struct {
-	FitScore       int      `json:"fit_score"`
-	KeywordGaps    []string `json:"keyword_gaps"`
-	SuggestedEdits []string `json:"suggested_edits"`
+type enqueueJobResponseBody struct {
+	JobID string `json:"job_id"`
 }
 
+// scoreListingHandler no longer scores inline — it enqueues a job and
+// returns immediately (202), so the UI never blocks on a live LLM
+// call. cmd/worker does the actual scoring; the client polls
+// GET /jobs/{id} for the result.
 func scoreListingHandler(m *mediator.Mediator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		userID, ok := UserIDFromContext(r.Context())
@@ -37,7 +39,7 @@ func scoreListingHandler(m *mediator.Mediator) http.HandlerFunc {
 			return
 		}
 
-		resp, err := mediator.Send[appscoring.ScoreListingQuery, appscoring.ScoreListingResponse](r.Context(), m, appscoring.ScoreListingQuery{
+		resp, err := mediator.Send[appjobs.EnqueueScoreJobCommand, appjobs.EnqueueJobResponse](r.Context(), m, appjobs.EnqueueScoreJobCommand{
 			UserID: userID, CVID: cvID, ListingID: listingID,
 		})
 		if err != nil {
@@ -50,10 +52,7 @@ func scoreListingHandler(m *mediator.Mediator) http.HandlerFunc {
 		}
 
 		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(alignmentScoreResponseBody{
-			FitScore:       resp.Score.FitScore,
-			KeywordGaps:    resp.Score.KeywordGaps,
-			SuggestedEdits: resp.Score.SuggestedEdits,
-		})
+		w.WriteHeader(http.StatusAccepted)
+		_ = json.NewEncoder(w).Encode(enqueueJobResponseBody{JobID: resp.Job.ID.String()})
 	}
 }

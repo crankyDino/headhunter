@@ -34,9 +34,16 @@
     type: string;
   }
   interface Score {
-    fit_score: number;
-    keyword_gaps: string[];
-    suggested_edits: string[];
+    FitScore: number;
+    KeywordGaps: string[];
+    SuggestedEdits: string[];
+  }
+  interface Job {
+    id: string;
+    type: string;
+    status: "pending" | "running" | "done" | "failed";
+    result?: unknown;
+    error?: string;
   }
   interface TailoredExperience {
     Employer: string;
@@ -103,18 +110,37 @@
     }
   }
 
+  function sleep(ms: number) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
+  // Scoring/tailoring are async: POST enqueues a job and returns
+  // immediately (202 + job_id) instead of blocking on the live LLM
+  // call — this polls GET /jobs/{id} until the worker (cmd/worker)
+  // finishes it, so the UI never hangs waiting on the agent.
+  async function pollJob(jobId: string): Promise<unknown> {
+    if (!auth.session) throw new Error("not authenticated");
+    for (let attempt = 0; attempt < 60; attempt++) {
+      const job = await api.get<Job>(`/jobs/${jobId}`, auth.session.access_token);
+      if (job.status === "done") return job.result;
+      if (job.status === "failed") throw new Error(job.error || "job failed");
+      await sleep(1000);
+    }
+    throw new Error("timed out waiting for job to complete");
+  }
+
   async function scoreListing(item: FeedItem) {
     if (!auth.session) return;
     const cv = defaultCV();
     if (!cv) return;
     scores[item.Listing.ID] = "loading";
     try {
-      const result = await api.post<Score>(
+      const enqueued = await api.post<{ job_id: string }>(
         `/cvs/${cv.ID}/listings/${item.Listing.ID}/score`,
         auth.session.access_token,
         {}
       );
-      scores[item.Listing.ID] = result;
+      scores[item.Listing.ID] = (await pollJob(enqueued.job_id)) as Score;
     } catch {
       scores[item.Listing.ID] = "error";
     }
@@ -126,12 +152,12 @@
     if (!cv) return;
     tailored[item.Listing.ID] = "loading";
     try {
-      const result = await api.post<{ cv: TailoredCV }>(
+      const enqueued = await api.post<{ job_id: string }>(
         `/cvs/${cv.ID}/listings/${item.Listing.ID}/tailor`,
         auth.session.access_token,
         {}
       );
-      tailored[item.Listing.ID] = result.cv;
+      tailored[item.Listing.ID] = (await pollJob(enqueued.job_id)) as TailoredCV;
       if (item.Status === "new") await setStatus(item, "tailored");
     } catch {
       tailored[item.Listing.ID] = "error";
@@ -267,17 +293,17 @@
             <p class="mt-3 font-mono text-xs text-orange uppercase">Scoring failed</p>
           {:else if scoreOf(item)}
             <div class="mt-3 border border-ink bg-ground p-3">
-              <p class="font-mono text-xs tracking-wide uppercase">Fit score: {scoreOf(item)?.fit_score}/100</p>
-              {#if scoreOf(item)?.keyword_gaps.length}
+              <p class="font-mono text-xs tracking-wide uppercase">Fit score: {scoreOf(item)?.FitScore}/100</p>
+              {#if scoreOf(item)?.KeywordGaps.length}
                 <p class="mt-2 text-sm font-bold">Gaps</p>
                 <ul class="list-inside list-disc text-sm">
-                  {#each scoreOf(item)?.keyword_gaps ?? [] as gap (gap)}<li>{gap}</li>{/each}
+                  {#each scoreOf(item)?.KeywordGaps ?? [] as gap (gap)}<li>{gap}</li>{/each}
                 </ul>
               {/if}
-              {#if scoreOf(item)?.suggested_edits.length}
+              {#if scoreOf(item)?.SuggestedEdits.length}
                 <p class="mt-2 text-sm font-bold">Suggested edits</p>
                 <ul class="list-inside list-disc text-sm">
-                  {#each scoreOf(item)?.suggested_edits ?? [] as edit (edit)}<li>{edit}</li>{/each}
+                  {#each scoreOf(item)?.SuggestedEdits ?? [] as edit (edit)}<li>{edit}</li>{/each}
                 </ul>
               {/if}
             </div>
