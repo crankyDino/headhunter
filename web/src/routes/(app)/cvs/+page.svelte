@@ -22,6 +22,7 @@
   let loadError = $state("");
 
   let newLabel = $state("");
+  let newIsMaster = $state(false);
   let creatingCV = $state(false);
 
   let templateName = $state("");
@@ -55,8 +56,9 @@
     if (!auth.session || !newLabel.trim()) return;
     creatingCV = true;
     try {
-      await api.post("/cvs", auth.session.access_token, { label: newLabel });
+      await api.post("/cvs", auth.session.access_token, { label: newLabel, is_master: newIsMaster });
       newLabel = "";
+      newIsMaster = false;
       await load();
     } catch (err) {
       loadError = err instanceof Error ? err.message : String(err);
@@ -103,6 +105,10 @@
         <span class="font-mono text-xs tracking-wide text-ink/70 uppercase">Label</span>
         <input class="border border-ink bg-surface px-3 py-2" bind:value={newLabel} placeholder="My master CV" required />
       </label>
+      <label class="flex items-center gap-2 pb-2 font-mono text-xs tracking-wide text-ink/70 uppercase">
+        <input type="checkbox" bind:checked={newIsMaster} />
+        Master CV
+      </label>
       <button
         class="border border-ink bg-orange px-4 py-2 font-mono text-sm font-bold tracking-wide text-surface uppercase disabled:opacity-50"
         type="submit"
@@ -123,6 +129,12 @@
             {#if cv.IsMaster}
               <span class="border border-ink bg-green px-2 py-0.5 font-mono text-xs tracking-wide text-surface uppercase">master</span>
             {/if}
+            <a
+              href="/cvs/{cv.ID}"
+              class="ml-auto border border-ink bg-surface px-3 py-1 font-mono text-xs tracking-wide text-ink uppercase"
+            >
+              Edit content
+            </a>
           </li>
         {/each}
       </ul>

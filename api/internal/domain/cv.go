@@ -75,6 +75,11 @@ type CVRepository interface {
 	Get(ctx context.Context, userID, id uuid.UUID) (CV, error)
 	List(ctx context.Context, userID uuid.UUID) ([]CV, error)
 	UpdateLabel(ctx context.Context, userID, id uuid.UUID, label string) (CV, error)
+	// UpdateContent replaces everything about a CV except its id/label/
+	// is_master (Contact, Summary, Experience, Education, Skills,
+	// References) — this is how a user enters/edits their actual CV
+	// content after creating the CV shell.
+	UpdateContent(ctx context.Context, userID, id uuid.UUID, cv CV) (CV, error)
 	Delete(ctx context.Context, userID, id uuid.UUID) error
 }
 

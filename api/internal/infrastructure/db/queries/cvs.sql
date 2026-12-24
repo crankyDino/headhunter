@@ -26,6 +26,12 @@ set label = $3, updated_at = now()
 where id = $1 and user_id = $2
 returning *;
 
+-- name: UpdateCVContent :one
+update cvs
+set data = $3, updated_at = now()
+where id = $1 and user_id = $2
+returning *;
+
 -- name: DeleteCV :execrows
 delete from cvs
 where id = $1 and user_id = $2;

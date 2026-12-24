@@ -141,6 +141,34 @@ func (q *Queries) ListCVsForUser(ctx context.Context, userID pgtype.UUID) ([]Cv,
 	return items, nil
 }
 
+const updateCVContent = `-- name: UpdateCVContent :one
+update cvs
+set data = $3, updated_at = now()
+where id = $1 and user_id = $2
+returning id, user_id, label, is_master, data, created_at, updated_at
+`
+
+type UpdateCVContentParams struct {
+	ID     pgtype.UUID `json:"id"`
+	UserID pgtype.UUID `json:"user_id"`
+	Data   string      `json:"data"`
+}
+
+func (q *Queries) UpdateCVContent(ctx context.Context, arg UpdateCVContentParams) (Cv, error) {
+	row := q.db.QueryRow(ctx, updateCVContent, arg.ID, arg.UserID, arg.Data)
+	var i Cv
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Label,
+		&i.IsMaster,
+		&i.Data,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const updateCVLabel = `-- name: UpdateCVLabel :one
 update cvs
 set label = $3, updated_at = now()

@@ -12,12 +12,36 @@ import (
 	"github.com/crankyDino/headhunter/api/internal/platform/mediator"
 )
 
-// createCVRequest is the wire shape for POST /cvs. Only Label is accepted
-// from the client for now — the rest of domain.CV (contact, experience,
-// etc.) lands with the fuller CV-upload flow; this proves the vertical
-// slice end to end.
+// cvContentRequest is the wire shape for a CV's actual content fields —
+// everything except id/label/is_master. Shared between POST /cvs
+// (content is optional at creation — a user may create the CV shell
+// first and fill it in later via PATCH) and PATCH /cvs/{id}/content.
+type cvContentRequest struct {
+	Summary    string                   `json:"summary"`
+	Experience []domain.ExperienceEntry `json:"experience"`
+	Education  []domain.EducationEntry  `json:"education"`
+	Skills     []string                 `json:"skills"`
+	Contact    domain.Contact           `json:"contact"`
+	References []domain.Reference       `json:"references"`
+}
+
+func (r cvContentRequest) toCV() domain.CV {
+	return domain.CV{
+		Summary:    r.Summary,
+		Experience: r.Experience,
+		Education:  r.Education,
+		Skills:     r.Skills,
+		Contact:    r.Contact,
+		References: r.References,
+	}
+}
+
+// createCVRequest is the wire shape for POST /cvs: a label/is_master
+// shell plus, optionally, the full CV content up front.
 type createCVRequest struct {
-	Label string `json:"label"`
+	Label    string `json:"label"`
+	IsMaster bool   `json:"is_master"`
+	cvContentRequest
 }
 
 func createCVHandler(m *mediator.Mediator) http.HandlerFunc {
@@ -34,9 +58,13 @@ func createCVHandler(m *mediator.Mediator) http.HandlerFunc {
 			return
 		}
 
+		cv := req.toCV()
+		cv.Label = req.Label
+		cv.IsMaster = req.IsMaster
+
 		resp, err := mediator.Send[appcv.CreateCommand, appcv.CreateResponse](r.Context(), m, appcv.CreateCommand{
 			UserID: userID,
-			CV:     domain.CV{Label: req.Label},
+			CV:     cv,
 		})
 		if err != nil {
 			writeCVError(w, err)
@@ -45,6 +73,39 @@ func createCVHandler(m *mediator.Mediator) http.HandlerFunc {
 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusCreated)
+		_ = json.NewEncoder(w).Encode(map[string]domain.CV{"cv": resp.CV})
+	}
+}
+
+func updateCVContentHandler(m *mediator.Mediator) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		userID, ok := UserIDFromContext(r.Context())
+		if !ok {
+			http.Error(w, "missing authenticated user", http.StatusUnauthorized)
+			return
+		}
+
+		id, err := uuid.Parse(r.PathValue("id"))
+		if err != nil {
+			http.Error(w, "invalid cv id", http.StatusBadRequest)
+			return
+		}
+
+		var req cvContentRequest
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			http.Error(w, "invalid request body", http.StatusBadRequest)
+			return
+		}
+
+		resp, err := mediator.Send[appcv.UpdateContentCommand, appcv.UpdateContentResponse](r.Context(), m, appcv.UpdateContentCommand{
+			UserID: userID, ID: id, CV: req.toCV(),
+		})
+		if err != nil {
+			writeCVError(w, err)
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]domain.CV{"cv": resp.CV})
 	}
 }

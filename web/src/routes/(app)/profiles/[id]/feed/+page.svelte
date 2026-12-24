@@ -38,6 +38,18 @@
     keyword_gaps: string[];
     suggested_edits: string[];
   }
+  interface TailoredExperience {
+    Employer: string;
+    Title: string;
+    StartDate: string;
+    EndDate: string;
+    Bullets: string[];
+  }
+  interface TailoredCV {
+    Summary: string;
+    Skills: string[];
+    Experience: TailoredExperience[];
+  }
 
   const profileId = page.params.id;
   const api = new ApiClient(PUBLIC_API_URL);
@@ -49,6 +61,7 @@
   let loading = $state(true);
   let loadError = $state("");
   let scores: Record<string, Score | "loading" | "error"> = $state({});
+  let tailored: Record<string, TailoredCV | "loading" | "error"> = $state({});
 
   function defaultCV(): CV | undefined {
     return cvs.find((c) => c.IsMaster) ?? cvs[0];
@@ -105,6 +118,28 @@
     } catch {
       scores[item.Listing.ID] = "error";
     }
+  }
+
+  async function tailorCV(item: FeedItem) {
+    if (!auth.session) return;
+    const cv = defaultCV();
+    if (!cv) return;
+    tailored[item.Listing.ID] = "loading";
+    try {
+      const result = await api.post<{ cv: TailoredCV }>(
+        `/cvs/${cv.ID}/listings/${item.Listing.ID}/tailor`,
+        auth.session.access_token,
+        {}
+      );
+      tailored[item.Listing.ID] = result.cv;
+      if (item.Status === "new") await setStatus(item, "tailored");
+    } catch {
+      tailored[item.Listing.ID] = "error";
+    }
+  }
+  function tailoredOf(item: FeedItem): TailoredCV | undefined {
+    const t = tailored[item.Listing.ID];
+    return typeof t === "object" ? t : undefined;
   }
 
   async function downloadCV(item: FeedItem) {
@@ -202,6 +237,13 @@
             </button>
             <button
               class="border border-ink bg-surface px-3 py-1 font-mono text-xs tracking-wide text-ink uppercase disabled:opacity-40"
+              onclick={() => tailorCV(item)}
+              disabled={!defaultCV()}
+            >
+              Tailor CV
+            </button>
+            <button
+              class="border border-ink bg-surface px-3 py-1 font-mono text-xs tracking-wide text-ink uppercase disabled:opacity-40"
               onclick={() => downloadCV(item)}
               disabled={!defaultCV() || !defaultTemplate()}
             >
@@ -236,6 +278,34 @@
                 <p class="mt-2 text-sm font-bold">Suggested edits</p>
                 <ul class="list-inside list-disc text-sm">
                   {#each scoreOf(item)?.suggested_edits ?? [] as edit (edit)}<li>{edit}</li>{/each}
+                </ul>
+              {/if}
+            </div>
+          {/if}
+
+          {#if tailored[item.Listing.ID] === "loading"}
+            <p class="mt-3 font-mono text-xs text-ink/60 uppercase">Tailoring…</p>
+          {:else if tailored[item.Listing.ID] === "error"}
+            <p class="mt-3 font-mono text-xs text-orange uppercase">Tailoring failed</p>
+          {:else if tailoredOf(item)}
+            <div class="mt-3 border border-ink bg-ground p-3">
+              <p class="font-mono text-xs tracking-wide uppercase">Tailored preview — reordered/reworded only, nothing invented</p>
+              <p class="mt-2 text-sm">{tailoredOf(item)?.Summary}</p>
+              {#if tailoredOf(item)?.Skills.length}
+                <p class="mt-2 text-sm font-bold">Skills</p>
+                <p class="text-sm">{(tailoredOf(item)?.Skills ?? []).join(", ")}</p>
+              {/if}
+              {#if tailoredOf(item)?.Experience.length}
+                <p class="mt-2 text-sm font-bold">Experience</p>
+                <ul class="flex flex-col gap-2 text-sm">
+                  {#each tailoredOf(item)?.Experience ?? [] as exp (exp.Employer + exp.Title)}
+                    <li>
+                      <p class="font-bold">{exp.Title} · {exp.Employer}</p>
+                      <ul class="list-inside list-disc">
+                        {#each exp.Bullets as bullet (bullet)}<li>{bullet}</li>{/each}
+                      </ul>
+                    </li>
+                  {/each}
                 </ul>
               {/if}
             </div>

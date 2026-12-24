@@ -32,6 +32,9 @@ func (f *fakeCVRepository) List(context.Context, uuid.UUID) ([]domain.CV, error)
 func (f *fakeCVRepository) UpdateLabel(context.Context, uuid.UUID, uuid.UUID, string) (domain.CV, error) {
 	panic("not used by this test")
 }
+func (f *fakeCVRepository) UpdateContent(context.Context, uuid.UUID, uuid.UUID, domain.CV) (domain.CV, error) {
+	panic("not used by this test")
+}
 func (f *fakeCVRepository) Delete(context.Context, uuid.UUID, uuid.UUID) error {
 	panic("not used by this test")
 }
