@@ -16,6 +16,7 @@ import (
 	apprender "github.com/crankyDino/headhunter/api/internal/application/render"
 	appscoring "github.com/crankyDino/headhunter/api/internal/application/scoring"
 	appsp "github.com/crankyDino/headhunter/api/internal/application/searchprofile"
+	apptailoring "github.com/crankyDino/headhunter/api/internal/application/tailoring"
 	"github.com/crankyDino/headhunter/api/internal/domain"
 	"github.com/crankyDino/headhunter/api/internal/infrastructure/agent"
 	"github.com/crankyDino/headhunter/api/internal/infrastructure/auth"
@@ -111,6 +112,7 @@ func main() {
 	mediator.Register[appcvt.ListQuery, appcvt.ListResponse](m, appcvt.ListHandler{Repo: cvTemplateRepo})
 	mediator.Register[appcvt.DeleteCommand, appcvt.DeleteResponse](m, appcvt.DeleteHandler{Repo: cvTemplateRepo, Storage: templateStorage})
 	mediator.Register[appscoring.ScoreListingQuery, appscoring.ScoreListingResponse](m, appscoring.ScoreListingHandler{CVs: cvRepo, Listings: listingRepo, Scorer: alignmentScorer})
+	mediator.Register[apptailoring.TailorCVQuery, apptailoring.TailorCVResponse](m, apptailoring.TailorCVHandler{CVs: cvRepo, Listings: listingRepo, Tailor: alignmentScorer})
 	mediator.Register[apprender.RenderCVQuery, apprender.RenderCVResponse](m, apprender.RenderCVHandler{Templates: cvTemplateRepo, CVs: cvRepo, Storage: templateStorage, Renderer: documentRenderer})
 
 	router := httpapi.CORS(cfg.CORSAllowedOrigin)(httpapi.NewRouter(m, verifier))
