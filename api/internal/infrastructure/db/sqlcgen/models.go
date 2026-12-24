@@ -158,9 +158,10 @@ type ListingRole struct {
 }
 
 type Role struct {
-	ID    pgtype.UUID `json:"id"`
-	Slug  string      `json:"slug"`
-	Label string      `json:"label"`
+	ID      pgtype.UUID `json:"id"`
+	Slug    string      `json:"slug"`
+	Label   string      `json:"label"`
+	Aliases []string    `json:"aliases"`
 }
 
 type SearchProfile struct {

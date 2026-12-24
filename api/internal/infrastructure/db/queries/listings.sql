@@ -21,8 +21,21 @@ on conflict (source, external_id) do update set
 returning *;
 
 -- name: ListAllListings :many
-select * from listings
-order by created_at desc;
+select l.*,
+    coalesce((
+        select array_agg(r.slug order by r.slug)
+        from listing_roles lr join roles r on r.id = lr.role_id
+        where lr.listing_id = l.id
+    ), '{}')::text[] as role_slugs
+from listings l
+order by l.created_at desc;
 
 -- name: GetListing :one
-select * from listings where id = $1;
+select l.*,
+    coalesce((
+        select array_agg(r.slug order by r.slug)
+        from listing_roles lr join roles r on r.id = lr.role_id
+        where lr.listing_id = l.id
+    ), '{}')::text[] as role_slugs
+from listings l
+where l.id = $1;
