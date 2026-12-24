@@ -12,14 +12,12 @@ import (
 	appcv "github.com/crankyDino/headhunter/api/internal/application/cv"
 	appcvt "github.com/crankyDino/headhunter/api/internal/application/cvtemplate"
 	appfeed "github.com/crankyDino/headhunter/api/internal/application/feed"
+	appjobs "github.com/crankyDino/headhunter/api/internal/application/jobs"
 	"github.com/crankyDino/headhunter/api/internal/application/ping"
 	apprender "github.com/crankyDino/headhunter/api/internal/application/render"
 	approles "github.com/crankyDino/headhunter/api/internal/application/roles"
-	appscoring "github.com/crankyDino/headhunter/api/internal/application/scoring"
 	appsp "github.com/crankyDino/headhunter/api/internal/application/searchprofile"
-	apptailoring "github.com/crankyDino/headhunter/api/internal/application/tailoring"
 	"github.com/crankyDino/headhunter/api/internal/domain"
-	"github.com/crankyDino/headhunter/api/internal/infrastructure/agent"
 	"github.com/crankyDino/headhunter/api/internal/infrastructure/auth"
 	"github.com/crankyDino/headhunter/api/internal/infrastructure/config"
 	"github.com/crankyDino/headhunter/api/internal/infrastructure/db"
@@ -64,7 +62,6 @@ func main() {
 	settingsRepo := db.NewUserSettingsRepository(pool)
 	consentRepo := db.NewConsentRepository(pool)
 	cvTemplateRepo := db.NewCVTemplateRepository(pool)
-	listingRepo := db.NewListingRepository(pool)
 	roleRepo := db.NewRoleRepository(pool)
 	// Prefer JWKS/ES256 — this is Supabase's current default signing
 	// scheme for new/migrated projects (this project included: its real
@@ -84,9 +81,7 @@ func main() {
 	// at the handler, not that the whole server refuses to start.
 	templateStorage := storage.NewSupabaseStorageClient(cfg.SupabaseURL, cfg.SupabaseServiceRoleKey, cvTemplatesBucket)
 
-	// Same optional-at-startup treatment: no HERMES_API_URL/KEY just
-	// means POST /cvs/{id}/listings/{id}/score fails at the handler.
-	alignmentScorer := agent.NewHermesAgentClient(cfg.HermesAPIURL, cfg.HermesAPIKey)
+	jobRepo := db.NewJobRepository(pool)
 
 	// Same optional-at-startup treatment: no CV_RENDER_CLI_PATH/CHROMIUM_PATH
 	// just means GET /cv-templates/{id}/render fails at the handler.
@@ -114,8 +109,9 @@ func main() {
 	mediator.Register[appcvt.UploadCommand, appcvt.TemplateResponse](m, appcvt.UploadHandler{Storage: templateStorage, Repo: cvTemplateRepo})
 	mediator.Register[appcvt.ListQuery, appcvt.ListResponse](m, appcvt.ListHandler{Repo: cvTemplateRepo})
 	mediator.Register[appcvt.DeleteCommand, appcvt.DeleteResponse](m, appcvt.DeleteHandler{Repo: cvTemplateRepo, Storage: templateStorage})
-	mediator.Register[appscoring.ScoreListingQuery, appscoring.ScoreListingResponse](m, appscoring.ScoreListingHandler{CVs: cvRepo, Listings: listingRepo, Scorer: alignmentScorer})
-	mediator.Register[apptailoring.TailorCVQuery, apptailoring.TailorCVResponse](m, apptailoring.TailorCVHandler{CVs: cvRepo, Listings: listingRepo, Tailor: alignmentScorer})
+	mediator.Register[appjobs.EnqueueScoreJobCommand, appjobs.EnqueueJobResponse](m, appjobs.EnqueueScoreJobHandler{Jobs: jobRepo})
+	mediator.Register[appjobs.EnqueueTailorJobCommand, appjobs.EnqueueJobResponse](m, appjobs.EnqueueTailorJobHandler{Jobs: jobRepo})
+	mediator.Register[appjobs.GetJobQuery, appjobs.GetJobResponse](m, appjobs.GetJobHandler{Jobs: jobRepo})
 	mediator.Register[approles.ListRolesQuery, approles.ListRolesResponse](m, approles.ListRolesHandler{Roles: roleRepo})
 	mediator.Register[approles.SuggestRolesQuery, approles.SuggestRolesResponse](m, approles.SuggestRolesHandler{Roles: roleRepo})
 	mediator.Register[apprender.RenderCVQuery, apprender.RenderCVResponse](m, apprender.RenderCVHandler{Templates: cvTemplateRepo, CVs: cvRepo, Storage: templateStorage, Renderer: documentRenderer})

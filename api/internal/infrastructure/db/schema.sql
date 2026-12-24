@@ -133,3 +133,20 @@ create table if not exists user_feed (
     status              feed_status not null default 'new',
     created_at          timestamptz not null default now()
 );
+
+-- Mirrors supabase/migrations/0011_jobs.sql
+create type job_type as enum ('score', 'tailor');
+create type job_status as enum ('pending', 'running', 'done', 'failed');
+
+create table if not exists jobs (
+    id           uuid primary key default gen_random_uuid(),
+    user_id      uuid not null references auth.users(id) on delete cascade,
+    type         job_type not null,
+    payload      jsonb not null,
+    status       job_status not null default 'pending',
+    result       jsonb,
+    error        text,
+    created_at   timestamptz not null default now(),
+    claimed_at   timestamptz,
+    completed_at timestamptz
+);
