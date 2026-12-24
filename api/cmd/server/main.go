@@ -16,6 +16,7 @@ import (
 	apprender "github.com/crankyDino/headhunter/api/internal/application/render"
 	appscoring "github.com/crankyDino/headhunter/api/internal/application/scoring"
 	appsp "github.com/crankyDino/headhunter/api/internal/application/searchprofile"
+	"github.com/crankyDino/headhunter/api/internal/domain"
 	"github.com/crankyDino/headhunter/api/internal/infrastructure/agent"
 	"github.com/crankyDino/headhunter/api/internal/infrastructure/auth"
 	"github.com/crankyDino/headhunter/api/internal/infrastructure/config"
@@ -43,8 +44,8 @@ func main() {
 	if cfg.DatabaseURL == "" {
 		log.Fatalf("config: DATABASE_URL is required")
 	}
-	if cfg.SupabaseJWTSecret == "" {
-		log.Fatalf("config: SUPABASE_JWT_SECRET is required")
+	if cfg.SupabaseURL == "" && cfg.SupabaseJWTSecret == "" {
+		log.Fatalf("config: SUPABASE_URL (preferred, JWKS/ES256) or SUPABASE_JWT_SECRET (legacy HS256) is required")
 	}
 
 	ctx := context.Background()
@@ -62,7 +63,18 @@ func main() {
 	consentRepo := db.NewConsentRepository(pool)
 	cvTemplateRepo := db.NewCVTemplateRepository(pool)
 	listingRepo := db.NewListingRepository(pool)
-	verifier := auth.NewHS256Verifier(cfg.SupabaseJWTSecret)
+	// Prefer JWKS/ES256 — this is Supabase's current default signing
+	// scheme for new/migrated projects (this project included: its real
+	// Auth-issued tokens are ES256, not HS256). HS256Verifier stays
+	// available as an explicit fallback for projects still on the
+	// legacy shared-secret scheme (SUPABASE_URL unset, SUPABASE_JWT_SECRET
+	// set).
+	var verifier domain.TokenVerifier
+	if cfg.SupabaseURL != "" {
+		verifier = auth.NewJWKSVerifier(cfg.SupabaseURL)
+	} else {
+		verifier = auth.NewHS256Verifier(cfg.SupabaseJWTSecret)
+	}
 
 	// Storage is optional at startup — SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY
 	// unset just means a CV template upload will fail with a clear error
@@ -101,7 +113,7 @@ func main() {
 	mediator.Register[appscoring.ScoreListingQuery, appscoring.ScoreListingResponse](m, appscoring.ScoreListingHandler{CVs: cvRepo, Listings: listingRepo, Scorer: alignmentScorer})
 	mediator.Register[apprender.RenderCVQuery, apprender.RenderCVResponse](m, apprender.RenderCVHandler{Templates: cvTemplateRepo, CVs: cvRepo, Storage: templateStorage, Renderer: documentRenderer})
 
-	router := httpapi.NewRouter(m, verifier)
+	router := httpapi.CORS(cfg.CORSAllowedOrigin)(httpapi.NewRouter(m, verifier))
 
 	addr := ":" + cfg.Port
 	log.Printf("headhunter api listening on %s", addr)
