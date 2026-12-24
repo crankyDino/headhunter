@@ -34,39 +34,50 @@
   }
 </script>
 
-<div class="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-4 px-4">
-  <h1 class="text-2xl font-semibold">Headhunter</h1>
-  <form class="flex flex-col gap-3" onsubmit={submit}>
-    <input
-      class="rounded border border-gray-300 px-3 py-2"
-      type="email"
-      placeholder="email"
-      bind:value={email}
-      required
-    />
-    <input
-      class="rounded border border-gray-300 px-3 py-2"
-      type="password"
-      placeholder="password"
-      bind:value={password}
-      required
-    />
-    {#if error}
-      <p class="text-sm text-red-600">{error}</p>
-    {/if}
+<div class="bg-grain relative flex min-h-screen items-center justify-center bg-ground px-4">
+  <div class="relative z-10 w-full max-w-sm border border-ink bg-surface p-8">
+    <p class="font-mono text-xs tracking-wide text-ink/60 uppercase">Headhunter / Access</p>
+    <h1 class="mt-1 text-3xl font-extrabold tracking-tight">Sign in</h1>
+
+    <form class="mt-6 flex flex-col gap-4" onsubmit={submit}>
+      <label class="flex flex-col gap-1">
+        <span class="font-mono text-xs tracking-wide text-ink/70 uppercase">Email</span>
+        <input
+          class="border border-ink bg-surface px-3 py-2 focus:outline-2 focus:outline-offset-2 focus:outline-orange"
+          type="email"
+          bind:value={email}
+          required
+        />
+      </label>
+      <label class="flex flex-col gap-1">
+        <span class="font-mono text-xs tracking-wide text-ink/70 uppercase">Password</span>
+        <input
+          class="border border-ink bg-surface px-3 py-2 focus:outline-2 focus:outline-offset-2 focus:outline-orange"
+          type="password"
+          bind:value={password}
+          required
+        />
+      </label>
+
+      {#if error}
+        <p class="border border-ink bg-orange px-3 py-2 font-mono text-sm text-surface">{error}</p>
+      {/if}
+
+      <button
+        class="border border-ink bg-orange px-4 py-2 font-mono text-sm font-bold tracking-wide text-surface uppercase disabled:opacity-50"
+        type="submit"
+        disabled={busy}
+      >
+        {mode === "signin" ? "Sign in" : "Sign up"}
+      </button>
+    </form>
+
     <button
-      class="rounded bg-black px-3 py-2 text-white disabled:opacity-50"
-      type="submit"
-      disabled={busy}
+      class="mt-4 font-mono text-xs tracking-wide text-ink/70 uppercase underline"
+      type="button"
+      onclick={() => (mode = mode === "signin" ? "signup" : "signin")}
     >
-      {mode === "signin" ? "Sign in" : "Sign up"}
+      {mode === "signin" ? "Need an account? Sign up" : "Already have an account? Sign in"}
     </button>
-  </form>
-  <button
-    class="text-sm text-gray-500 underline"
-    type="button"
-    onclick={() => (mode = mode === "signin" ? "signup" : "signin")}
-  >
-    {mode === "signin" ? "Need an account? Sign up" : "Already have an account? Sign in"}
-  </button>
+  </div>
 </div>

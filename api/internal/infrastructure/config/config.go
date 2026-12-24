@@ -39,6 +39,11 @@ type Config struct {
 	BunPath         string
 	CVRenderCLIPath string
 	ChromiumPath    string
+	// CORSAllowedOrigin is the browser origin allowed to call this API
+	// (see interfaces/http.CORS). Defaults to "*" — safe here since
+	// auth is Bearer-token-only (never cookies), so there's no
+	// CSRF-via-credentialed-cookie risk from a permissive origin.
+	CORSAllowedOrigin string
 }
 
 // Load reads configuration from the environment, applying defaults where
@@ -61,9 +66,13 @@ func Load() (Config, error) {
 		BunPath:                os.Getenv("BUN_PATH"),
 		CVRenderCLIPath:        os.Getenv("CV_RENDER_CLI_PATH"),
 		ChromiumPath:           os.Getenv("CHROMIUM_PATH"),
+		CORSAllowedOrigin:      os.Getenv("CORS_ALLOWED_ORIGIN"),
 	}
 	if cfg.BunPath == "" {
 		cfg.BunPath = "bun"
+	}
+	if cfg.CORSAllowedOrigin == "" {
+		cfg.CORSAllowedOrigin = "*"
 	}
 	if cfg.Port == "" {
 		return Config{}, fmt.Errorf("config: API_PORT resolved empty")
