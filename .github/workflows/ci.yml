@@ -53,6 +53,19 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
+      - name: bun install
+        working-directory: workers/cv-render
+        run: bun install
+      # cv-render's PDF-rendering test deliberately never mocks
+      # Chromium (it's a local deterministic binary, not a true
+      # external edge — see AGENTS.md) — install a real one here
+      # rather than skip the test, so CI actually exercises the same
+      # render path as the deployed worker.
+      - name: install chromium
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y chromium-browser || sudo apt-get install -y chromium
+          echo "CHROMIUM_PATH=$(command -v chromium-browser || command -v chromium)" >> "$GITHUB_ENV"
       - name: bun test
         working-directory: workers
         run: bun test
