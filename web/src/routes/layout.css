@@ -1,2 +1,50 @@
 @import 'tailwindcss';
 @plugin '@tailwindcss/forms';
+
+/* Tactile print style guide — see docs/design/style-guide.md.
+   Tokens live here once; pages consume them, never hardcode colors. */
+@theme {
+	--color-ground: #e7e4dd;
+	--color-surface: #fbfaf7;
+	--color-ink: #15140f;
+	--color-charcoal: #232220;
+	--color-orange: #ff4714;
+	--color-blue: #2a3bf2;
+	--color-green: #17422b;
+	--radius: 0px;
+}
+
+@layer base {
+	/* Sharp corners everywhere, including @tailwindcss/forms defaults. */
+	*,
+	input,
+	select,
+	textarea,
+	button {
+		border-radius: 0;
+	}
+
+	body {
+		background-color: var(--color-ground);
+		color: var(--color-ink);
+	}
+}
+
+@layer utilities {
+	/* Fixed, full-viewport grain overlay so the flat ground color reads
+	   as printed paper rather than a digital fill. SVG feTurbulence
+	   noise, no image asset needed. */
+	.bg-grain {
+		position: relative;
+	}
+	.bg-grain::before {
+		content: '';
+		position: fixed;
+		inset: 0;
+		pointer-events: none;
+		z-index: 0;
+		opacity: 0.12;
+		mix-blend-mode: multiply;
+		background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch' result='t'/%3E%3CfeColorMatrix in='t' type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+	}
+}
