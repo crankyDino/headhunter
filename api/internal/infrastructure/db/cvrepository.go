@@ -120,6 +120,21 @@ func (r *CVRepository) UpdateLabel(ctx context.Context, userID, id uuid.UUID, la
 	return rowToCV(row)
 }
 
+func (r *CVRepository) UpdateContent(ctx context.Context, userID, id uuid.UUID, cv domain.CV) (domain.CV, error) {
+	data, err := json.Marshal(toCVData(cv))
+	if err != nil {
+		return domain.CV{}, fmt.Errorf("db: marshal cv data: %w", err)
+	}
+	row, err := r.q.UpdateCVContent(ctx, sqlcgen.UpdateCVContentParams{ID: toPgUUID(id), UserID: toPgUUID(userID), Data: string(data)})
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return domain.CV{}, domain.ErrCVNotFound
+		}
+		return domain.CV{}, fmt.Errorf("db: update cv content: %w", err)
+	}
+	return rowToCV(row)
+}
+
 func (r *CVRepository) Delete(ctx context.Context, userID, id uuid.UUID) error {
 	affected, err := r.q.DeleteCV(ctx, sqlcgen.DeleteCVParams{ID: toPgUUID(id), UserID: toPgUUID(userID)})
 	if err != nil {

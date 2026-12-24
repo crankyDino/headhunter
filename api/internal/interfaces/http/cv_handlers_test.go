@@ -53,6 +53,20 @@ func (f *fakeCVRepository) UpdateLabel(context.Context, uuid.UUID, uuid.UUID, st
 	panic("not used by this test")
 }
 
+func (f *fakeCVRepository) UpdateContent(_ context.Context, userID, id uuid.UUID, cv domain.CV) (domain.CV, error) {
+	cvs := f.byUser[userID]
+	for i, c := range cvs {
+		if c.ID == id {
+			cv.ID = id
+			cv.Label = c.Label
+			cv.IsMaster = c.IsMaster
+			cvs[i] = cv
+			return cv, nil
+		}
+	}
+	return domain.CV{}, domain.ErrCVNotFound
+}
+
 func (f *fakeCVRepository) Delete(context.Context, uuid.UUID, uuid.UUID) error {
 	panic("not used by this test")
 }
@@ -62,7 +76,111 @@ func newTestRouter(repo domain.CVRepository, verifier domain.TokenVerifier) http
 	mediator.Register[appcv.CreateCommand, appcv.CreateResponse](m, appcv.CreateHandler{Repo: repo})
 	mediator.Register[appcv.ListQuery, appcv.ListResponse](m, appcv.ListHandler{Repo: repo})
 	mediator.Register[appcv.GetQuery, appcv.GetResponse](m, appcv.GetHandler{Repo: repo})
+	mediator.Register[appcv.UpdateContentCommand, appcv.UpdateContentResponse](m, appcv.UpdateContentHandler{Repo: repo})
 	return httpapi.NewRouter(m, verifier)
+}
+
+func TestCreateCV_AcceptsFullContentNotJustLabel(t *testing.T) {
+	userID := uuid.New()
+	router := newTestRouter(newFakeCVRepository(), fakeVerifier{userID: userID})
+
+	body := `{
+		"label": "Master CV", "is_master": true,
+		"summary": "A real summary.",
+		"skills": ["Go", "Postgres"],
+		"experience": [{"employer": "Acme Corp", "title": "Engineer", "start_date": "2020", "end_date": "2024", "bullets": ["Did things"]}],
+		"education": [{"institution": "State U", "degree": "BSc", "field": "CS"}],
+		"contact": {"name": "Real Name", "email": "real@example.invalid"}
+	}`
+	req := httptest.NewRequest(http.MethodPost, "/cvs", bytes.NewBufferString(body))
+	req.Header.Set("Authorization", "Bearer token")
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("got status %d, want %d, body %s", rec.Code, http.StatusCreated, rec.Body.String())
+	}
+	var created struct {
+		CV domain.CV `json:"cv"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &created); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if !created.CV.IsMaster {
+		t.Fatal("expected IsMaster to be accepted from the request, not silently dropped")
+	}
+	if created.CV.Summary != "A real summary." {
+		t.Fatalf("got Summary %q, want it accepted from the request", created.CV.Summary)
+	}
+	if len(created.CV.Experience) != 1 || created.CV.Experience[0].Employer != "Acme Corp" {
+		t.Fatalf("got Experience %+v, want it accepted from the request", created.CV.Experience)
+	}
+	if len(created.CV.Skills) != 2 {
+		t.Fatalf("got Skills %+v, want it accepted from the request", created.CV.Skills)
+	}
+}
+
+func TestUpdateCVContent_FullFlow(t *testing.T) {
+	userID := uuid.New()
+	repo := newFakeCVRepository()
+	created, err := repo.Create(context.Background(), userID, domain.CV{Label: "My CV"})
+	if err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+	router := newTestRouter(repo, fakeVerifier{userID: userID})
+
+	body := `{"summary": "Updated summary", "skills": ["Go"]}`
+	req := httptest.NewRequest(http.MethodPatch, "/cvs/"+created.ID.String()+"/content", bytes.NewBufferString(body))
+	req.Header.Set("Authorization", "Bearer token")
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("got status %d, want %d, body %s", rec.Code, http.StatusOK, rec.Body.String())
+	}
+	var updated struct {
+		CV domain.CV `json:"cv"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &updated); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if updated.CV.Summary != "Updated summary" || len(updated.CV.Skills) != 1 {
+		t.Fatalf("got %+v", updated.CV)
+	}
+	// Label must survive an UpdateContent call untouched.
+	if updated.CV.Label != "My CV" {
+		t.Fatalf("got Label %q, want it preserved", updated.CV.Label)
+	}
+}
+
+func TestUpdateCVContent_AnotherUsersCV_Returns404(t *testing.T) {
+	repo := newFakeCVRepository()
+	userA, userB := uuid.New(), uuid.New()
+	created, err := repo.Create(context.Background(), userA, domain.CV{Label: "A's CV"})
+	if err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+	router := newTestRouter(repo, fakeVerifier{userID: userB})
+
+	req := httptest.NewRequest(http.MethodPatch, "/cvs/"+created.ID.String()+"/content", bytes.NewBufferString(`{"summary":"Hijacked"}`))
+	req.Header.Set("Authorization", "Bearer token")
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("got status %d, want %d", rec.Code, http.StatusNotFound)
+	}
+}
+
+func TestUpdateCVContent_NoAuth_Returns401(t *testing.T) {
+	router := newTestRouter(newFakeCVRepository(), fakeVerifier{})
+	req := httptest.NewRequest(http.MethodPatch, "/cvs/"+uuid.New().String()+"/content", bytes.NewBufferString(`{}`))
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("got status %d, want %d", rec.Code, http.StatusUnauthorized)
+	}
 }
 
 func TestCreateCV_NoAuth_Returns401(t *testing.T) {

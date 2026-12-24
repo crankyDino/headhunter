@@ -140,6 +140,69 @@ func TestCVRepository_UpdateLabel_WrongUser_ReturnsErrCVNotFound(t *testing.T) {
 	}
 }
 
+func TestCVRepository_UpdateContent_RoundTripsFullCVData(t *testing.T) {
+	pool := requirePool(t)
+	repo := db.NewCVRepository(pool)
+	ctx := context.Background()
+	userID := createTestUser(t, pool)
+
+	created, err := repo.Create(ctx, userID, sampleCV("Original", false))
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+
+	updated := domain.CV{
+		Summary: "An updated, much fuller summary.",
+		Experience: []domain.ExperienceEntry{
+			{Employer: "Acme Corp", Title: "Senior Engineer", StartDate: "2020", EndDate: "2024", Bullets: []string{"Did real work"}},
+		},
+		Education: []domain.EducationEntry{{Institution: "State U", Degree: "BSc", Field: "CS"}},
+		Skills:    []string{"Go", "Postgres"},
+		Contact:   domain.Contact{Name: "Real Name", Email: "real@example.invalid"},
+	}
+	result, err := repo.UpdateContent(ctx, userID, created.ID, updated)
+	if err != nil {
+		t.Fatalf("UpdateContent: %v", err)
+	}
+	if result.Summary != updated.Summary {
+		t.Fatalf("got Summary %q, want %q", result.Summary, updated.Summary)
+	}
+	if len(result.Experience) != 1 || result.Experience[0].Employer != "Acme Corp" {
+		t.Fatalf("got Experience %+v", result.Experience)
+	}
+	// Label/IsMaster are a separate concern (UpdateLabel) — UpdateContent
+	// must leave them untouched.
+	if result.Label != "Original" {
+		t.Fatalf("got Label %q, want it preserved as %q", result.Label, "Original")
+	}
+
+	got, err := repo.Get(ctx, userID, created.ID)
+	if err != nil {
+		t.Fatalf("Get: %v", err)
+	}
+	if got.Summary != updated.Summary || len(got.Skills) != 2 {
+		t.Fatalf("got %+v, want the update to have persisted", got)
+	}
+}
+
+func TestCVRepository_UpdateContent_WrongUser_ReturnsErrCVNotFound(t *testing.T) {
+	pool := requirePool(t)
+	repo := db.NewCVRepository(pool)
+	ctx := context.Background()
+	userA := createTestUser(t, pool)
+	userB := createTestUser(t, pool)
+
+	created, err := repo.Create(ctx, userA, sampleCV("Original", false))
+	if err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+
+	_, err = repo.UpdateContent(ctx, userB, created.ID, domain.CV{Summary: "Hijacked"})
+	if !errors.Is(err, domain.ErrCVNotFound) {
+		t.Fatalf("got %v, want domain.ErrCVNotFound", err)
+	}
+}
+
 func TestCVRepository_Delete_WrongUser_ReturnsErrCVNotFound(t *testing.T) {
 	pool := requirePool(t)
 	repo := db.NewCVRepository(pool)
