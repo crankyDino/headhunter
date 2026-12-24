@@ -14,6 +14,7 @@ import (
 	appfeed "github.com/crankyDino/headhunter/api/internal/application/feed"
 	"github.com/crankyDino/headhunter/api/internal/application/ping"
 	apprender "github.com/crankyDino/headhunter/api/internal/application/render"
+	approles "github.com/crankyDino/headhunter/api/internal/application/roles"
 	appscoring "github.com/crankyDino/headhunter/api/internal/application/scoring"
 	appsp "github.com/crankyDino/headhunter/api/internal/application/searchprofile"
 	apptailoring "github.com/crankyDino/headhunter/api/internal/application/tailoring"
@@ -64,6 +65,7 @@ func main() {
 	consentRepo := db.NewConsentRepository(pool)
 	cvTemplateRepo := db.NewCVTemplateRepository(pool)
 	listingRepo := db.NewListingRepository(pool)
+	roleRepo := db.NewRoleRepository(pool)
 	// Prefer JWKS/ES256 — this is Supabase's current default signing
 	// scheme for new/migrated projects (this project included: its real
 	// Auth-issued tokens are ES256, not HS256). HS256Verifier stays
@@ -95,6 +97,7 @@ func main() {
 	mediator.Register[appcv.CreateCommand, appcv.CreateResponse](m, appcv.CreateHandler{Repo: cvRepo})
 	mediator.Register[appcv.ListQuery, appcv.ListResponse](m, appcv.ListHandler{Repo: cvRepo})
 	mediator.Register[appcv.GetQuery, appcv.GetResponse](m, appcv.GetHandler{Repo: cvRepo})
+	mediator.Register[appcv.UpdateContentCommand, appcv.UpdateContentResponse](m, appcv.UpdateContentHandler{Repo: cvRepo})
 	mediator.Register[appsp.CreateCommand, appsp.CreateResponse](m, appsp.CreateHandler{Repo: spRepo})
 	mediator.Register[appsp.ListQuery, appsp.ListResponse](m, appsp.ListHandler{Repo: spRepo})
 	mediator.Register[appsp.GetQuery, appsp.GetResponse](m, appsp.GetHandler{Repo: spRepo})
@@ -113,6 +116,8 @@ func main() {
 	mediator.Register[appcvt.DeleteCommand, appcvt.DeleteResponse](m, appcvt.DeleteHandler{Repo: cvTemplateRepo, Storage: templateStorage})
 	mediator.Register[appscoring.ScoreListingQuery, appscoring.ScoreListingResponse](m, appscoring.ScoreListingHandler{CVs: cvRepo, Listings: listingRepo, Scorer: alignmentScorer})
 	mediator.Register[apptailoring.TailorCVQuery, apptailoring.TailorCVResponse](m, apptailoring.TailorCVHandler{CVs: cvRepo, Listings: listingRepo, Tailor: alignmentScorer})
+	mediator.Register[approles.ListRolesQuery, approles.ListRolesResponse](m, approles.ListRolesHandler{Roles: roleRepo})
+	mediator.Register[approles.SuggestRolesQuery, approles.SuggestRolesResponse](m, approles.SuggestRolesHandler{Roles: roleRepo})
 	mediator.Register[apprender.RenderCVQuery, apprender.RenderCVResponse](m, apprender.RenderCVHandler{Templates: cvTemplateRepo, CVs: cvRepo, Storage: templateStorage, Renderer: documentRenderer})
 
 	router := httpapi.CORS(cfg.CORSAllowedOrigin)(httpapi.NewRouter(m, verifier))

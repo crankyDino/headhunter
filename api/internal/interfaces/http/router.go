@@ -23,6 +23,7 @@ func NewRouter(m *mediator.Mediator, verifier domain.TokenVerifier) http.Handler
 	mux.Handle("POST /cvs", auth(createCVHandler(m)))
 	mux.Handle("GET /cvs", auth(listCVsHandler(m)))
 	mux.Handle("GET /cvs/{id}", auth(getCVHandler(m)))
+	mux.Handle("PATCH /cvs/{id}/content", auth(updateCVContentHandler(m)))
 
 	mux.Handle("POST /search-profiles", auth(createSearchProfileHandler(m)))
 	mux.Handle("GET /search-profiles", auth(listSearchProfilesHandler(m)))
@@ -43,6 +44,8 @@ func NewRouter(m *mediator.Mediator, verifier domain.TokenVerifier) http.Handler
 	mux.Handle("POST /cvs/{cv_id}/listings/{listing_id}/score", auth(scoreListingHandler(m)))
 	mux.Handle("POST /cvs/{cv_id}/listings/{listing_id}/tailor", auth(tailorCVHandler(m)))
 	mux.Handle("GET /cv-templates/{id}/render", auth(renderCVHandler(m)))
+	mux.Handle("GET /roles", auth(listRolesHandler(m)))
+	mux.Handle("GET /roles/suggest", auth(suggestRolesHandler(m)))
 
 	return mux
 }
