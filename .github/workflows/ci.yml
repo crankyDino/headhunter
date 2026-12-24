@@ -21,6 +21,11 @@ jobs:
         run: go vet ./...
       - name: go test
         working-directory: api
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: go test ./... -race -count=1
       - name: golangci-lint
         uses: golangci/golangci-lint-action@v7
@@ -48,6 +53,21 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
+      - name: bun install
+        working-directory: workers/cv-render
+        run: bun install
+      # cv-render's PDF-rendering test deliberately never mocks
+      # Chromium (it's a local deterministic binary, not a true
+      # external edge — see AGENTS.md) — install a real one here
+      # rather than skip the test, so CI actually exercises the same
+      # render path as the deployed worker. Ubuntu's apt
+      # chromium-browser package is itself just a snap-install
+      # wrapper, which is unreliable in an ephemeral CI container (no
+      # real snapd) — use a real standalone binary instead.
+      - uses: browser-actions/setup-chrome@v2
+        id: setup-chrome
+      - name: set CHROMIUM_PATH
+        run: echo "CHROMIUM_PATH=${{ steps.setup-chrome.outputs.chrome-path }}" >> "$GITHUB_ENV"
       - name: bun test
         working-directory: workers
         run: bun test

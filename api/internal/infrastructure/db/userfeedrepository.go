@@ -91,7 +91,7 @@ func (r *UserFeedRepository) ListForProfile(ctx context.Context, userID, searchP
 
 	items := make([]domain.FeedItem, 0, len(rows))
 	for _, row := range rows {
-		listing, err := rowToListing(sqlcgen.Listing{
+		listing, err := rowToListing(listingFields{
 			ID:             row.ID,
 			Source:         row.Source,
 			ExternalID:     row.ExternalID,
@@ -107,6 +107,7 @@ func (r *UserFeedRepository) ListForProfile(ctx context.Context, userID, searchP
 			PostedAt:       row.PostedAt,
 			Url:            row.Url,
 			IntegrityFlags: row.IntegrityFlags,
+			RoleSlugs:      row.RoleSlugs,
 		})
 		if err != nil {
 			return nil, err

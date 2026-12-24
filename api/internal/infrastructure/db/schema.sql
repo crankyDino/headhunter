@@ -32,10 +32,12 @@ create table if not exists cvs (
 -- Mirrors supabase/migrations/0002_roles_and_feed.sql
 create type remote_type as enum ('remote', 'hybrid', 'onsite', 'unknown');
 
+-- Mirrors supabase/migrations/0010_role_aliases_and_seed.sql's added column
 create table if not exists roles (
     id      uuid primary key default gen_random_uuid(),
     slug    text not null unique,
-    label   text not null
+    label   text not null,
+    aliases text[] not null default '{}'
 );
 
 create table if not exists listings (
