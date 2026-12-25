@@ -49,6 +49,10 @@ infrastructure (sqlc-generated DB code, config, Supabase/JWT clients) implements
 - Mocks only at true external edges: the LLM, job sites, the email provider. Everything else runs for real.
 - `make test` runs the full suite. `make lint` runs golangci-lint. Both run in CI (`.github/workflows/ci.yml`) on every push to `bmo` and on PRs into `master`.
 
+## Changelog
+
+- Every merged PR gets one entry in `CHANGELOG.md` (what changed, PR number, one line). This repo's history goes there — not in any system-level changelog on the host this runs on, which tracks infra/install changes unrelated to this project.
+
 ## Resource constraints
 
 This runs on a small self-hosted LXC (started at 2GB RAM / ~6GB disk, since doubled). Keep dependencies lean: no DI/ORM frameworks, no containers, Playwright/Chromium installed only when the slice that needs them starts.

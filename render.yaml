@@ -1,0 +1,83 @@
+# Render Blueprint — https://render.com/docs/blueprint-spec
+#
+# Deploy: push this repo to GitHub, then in the Render dashboard
+# "New +" -> "Blueprint" -> pick this repo. Render reads this file and
+# creates all three services. After the first deploy, fill in the
+# `sync: false` secrets in the dashboard (Render deliberately never
+# reads secrets from this file — see "Secrets" below).
+#
+# Services:
+#   headhunter-api    - Go API, public, also shells out to Bun+Chromium
+#                        to render CV PDFs (api/Dockerfile)
+#   headhunter-worker - Go background worker, claims scoring/tailoring
+#                        jobs from the Postgres queue (api/Dockerfile.worker)
+#   headhunter-web    - SvelteKit frontend (web/Dockerfile)
+#
+# None of these need a Render-managed Postgres: the database is the
+# existing managed Supabase project (DATABASE_URL below).
+
+services:
+  - type: web
+    name: headhunter-api
+    runtime: docker
+    dockerfilePath: ./api/Dockerfile
+    dockerContext: .
+    plan: starter
+    region: oregon
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_JWT_SECRET
+        sync: false
+      - key: HERMES_API_URL
+        sync: false
+      - key: HERMES_API_KEY
+        sync: false
+      - key: CORS_ALLOWED_ORIGIN
+        # Fill in after the first deploy, once headhunter-web has a
+        # real URL (see "First deploy" below). Defaults to "*" if
+        # left unset — fine since auth is Bearer-token-only, not
+        # cookie-based, but locking it down is still good practice.
+        value: https://headhunter-web.onrender.com
+
+  - type: worker
+    name: headhunter-worker
+    runtime: docker
+    dockerfilePath: ./api/Dockerfile.worker
+    dockerContext: .
+    plan: starter
+    region: oregon
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: HERMES_API_URL
+        sync: false
+      - key: HERMES_API_KEY
+        sync: false
+
+  - type: web
+    name: headhunter-web
+    runtime: docker
+    dockerfilePath: ./web/Dockerfile
+    dockerContext: .
+    plan: starter
+    region: oregon
+    # Render auto-translates a Docker service's envVars into
+    # --build-arg values for matching `ARG` lines in the Dockerfile
+    # (see api/Dockerfile's ARG PUBLIC_API_URL etc.) — no separate
+    # build-args block exists in the Blueprint spec.
+    envVars:
+      - key: PUBLIC_API_URL
+        # Render doesn't know headhunter-api's URL until its first
+        # deploy assigns it — see "First deploy" below, you'll
+        # redeploy headhunter-web once with the real value filled in.
+        value: https://headhunter-api.onrender.com
+      - key: PUBLIC_SUPABASE_URL
+        sync: false
+      - key: PUBLIC_SUPABASE_ANON_KEY
+        sync: false
