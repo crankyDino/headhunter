@@ -1,0 +1,64 @@
+# Changelog
+
+Project-specific changes live here, not in the host's system changelog
+(that one tracks infra/install changes on the box this runs on — see
+`/opt/data/system-changelog.md` for that, unrelated to this repo).
+
+One entry per merged PR. Dates are the merge date (UTC).
+
+## 2026-12-25
+
+- **#24** Async job queue for scoring and tailoring. `POST .../score`
+  and `.../tailor` now return `202 {job_id}` immediately instead of
+  blocking the request on a live LLM call; `GET /jobs/{id}` polls the
+  result. New `cmd/worker` process claims and runs jobs against the
+  real Hermes API. Postgres-backed queue (`jobs` table, `FOR UPDATE
+  SKIP LOCKED` claiming).
+- **#25** (open, not yet merged) Render deployment: `api/Dockerfile`,
+  `api/Dockerfile.worker`, `web/Dockerfile`, `render.yaml` Blueprint
+  for all three services.
+
+## 2026-12-24
+
+- **#23** Role-mapping preview, CV content entry (`PATCH
+  /cvs/{id}/content`, `POST /cvs` now accepts full content), roles
+  suggest/list UI wiring.
+- **#22** CV tailoring: reorders/rewords an existing CV to match a
+  listing — never invents experience.
+- **#21** Role taxonomy Tier 1 (seeded roles + aliases, auto-tagging
+  on ingest), CI secrets wired to real DB/Supabase, CI Chromium fix
+  (workers job).
+- **#20** Real login working end to end: JWKS auth, CORS, a frontend
+  `fetch` binding fix, tactile UI pass.
+- **#19** Manual feed status: `PATCH /feed/{id}/status`.
+
+## 2026-12-23 and earlier
+
+- **#18** Frontend scaffold: SvelteKit + Tailwind + Supabase Auth,
+  login/profiles pages.
+- **#17** CV rendering: `GET /cv-templates/{id}/render?cv_id=X`.
+- **#16** Alignment scoring: `POST
+  /cvs/{cv_id}/listings/{listing_id}/score` (sync at the time — see
+  #24 for the async rework).
+- **#15** CV template upload: `POST /cv-templates` via Supabase
+  Storage.
+- **#14** Consent recording: `POST /me/consents/{type}/grant|revoke`.
+- **#13** Pause processing: `GET/PATCH /me/settings` (GDPR Art.21,
+  POPIA s71).
+- **#12** Hard-delete account: `DELETE /me` (GDPR Art.17, POPIA s24).
+- **#11** Data export right: `GET /me/export` (GDPR Art.15/20, POPIA
+  s23).
+- **#10** `GET /search-profiles/{id}/feed`.
+- **#9** Feed population: `EvaluateMatch` against real listings.
+- **#8** Configured company list: `source_companies` +
+  `cmd/ingest -add/-all`.
+- **#7** Source registry + `cmd/ingest` manual trigger CLI.
+- **#6** Lever, Ashby, Workable source adapters.
+- **#5** Ticket 08: ingestion use case, listing repository, end-to-end
+  proof.
+- **#4** Ingestion rollout order + Greenhouse source adapter.
+- **#3** SearchProfile vertical slice: repository, mediator, HTTP
+  CRUD.
+- **#2** Ticket 05: roles/listings/search-profiles schema + relevance
+  filter.
+- **#1** CV vertical slice: repository, mediator, HTTP API, JWT auth.
