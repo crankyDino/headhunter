@@ -1,7 +1,9 @@
 // Package jobs holds the async-job-queue use cases for scoring and
 // tailoring: enqueue a job instead of making the LLM call inline in the
 // HTTP request, and look up a job's status/result. The actual
-// scoring/tailoring work happens in cmd/worker, never in these handlers.
+// scoring/tailoring work happens in Processor (processor.go), driven
+// either by cmd/worker's poll loop or by POST /internal/jobs/process
+// (ProcessBatchHandler) — never inside the enqueue/get handlers.
 package jobs
 
 import (
