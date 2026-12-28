@@ -48,7 +48,7 @@ infrastructure (sqlc-generated DB code, config, Supabase/JWT clients) implements
 
 - Go: table-driven tests next to the code they test (`_test.go`), `httptest` for HTTP handlers, real Supabase connection (via `DATABASE_URL`) for repository/RLS integration tests — no mocked DB.
 - Mocks only at true external edges: the LLM, job sites, the email provider. Everything else runs for real.
-- `make test` runs the full suite. `make lint` runs golangci-lint. Both run in CI (`.github/workflows/ci.yml`) on every push to `bmo` and on PRs into `master`.
+- `make test` runs the full suite. `make lint` runs golangci-lint. Both run in CI (`.github/workflows/ci.yml`) on every push to `bmo` and on PRs into `master`. A separate `migrate-prod` job runs only on a push that actually lands on `master` (a merge), applying any new migration to the live `prod` schema.
 
 ## Changelog
 

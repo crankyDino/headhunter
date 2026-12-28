@@ -134,7 +134,7 @@
           class="border border-ink bg-surface px-3 py-2"
           bind:value={newRoleText}
           oninput={onRoleTextInput}
-          placeholder="e.g. Senior backend developer"
+          placeholder="e.g. Backend Engineer"
         />
       </label>
       <button

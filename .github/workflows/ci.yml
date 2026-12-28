@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [bmo]
+    branches: [bmo, master]
   pull_request:
     branches: [master]
 
@@ -40,6 +40,18 @@ jobs:
   api:
     name: api (test + lint)
     runs-on: ubuntu-latest
+    # A push to bmo with an open PR into master fires both a `push`
+    # and a `pull_request` run for the *same* commit. Both hit the
+    # same live Supabase `staging` schema with no fixture isolation
+    # between concurrent test runs — two full suites running at once
+    # against shared rows produces exactly the kind of one-off
+    # failure ("listing not found", a wrong search_path, etc.) that
+    # looks like a flaky test but isn't one. Serialize by the actual
+    # commit (not the ref, which differs between push and PR events)
+    # so the second run queues instead of racing the first.
+    concurrency:
+      group: api-db-${{ github.event.pull_request.head.sha || github.sha }}
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -75,6 +87,33 @@ jobs:
         with:
           working-directory: api
           version: v2.16.0
+
+  migrate-prod:
+    name: migrate prod schema
+    runs-on: ubuntu-latest
+    # Only on an actual merge landing on master — never on a PR check
+    # (which runs against the PR's branch, pre-merge) or a push to bmo.
+    # Known gap: this races Render's own deploy webhook, which fires
+    # off the same push independently — no ordering guarantee between
+    # them. Every migration so far is additive (new table/column), so
+    # the realistic worst case is a few seconds of failed requests on
+    # a feature needing a column that isn't there yet, not data loss —
+    # see the migrate-prod-ci-race blast-radius note in CHANGELOG.md.
+    # cmd/migrate is idempotent (tracks schema_migrations per schema,
+    # skips files already applied), so re-running this on a retry or a
+    # later push is always safe.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+          check-latest: true
+      - name: migrate prod schema
+        working-directory: api
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: go run ./cmd/migrate ../supabase/migrations prod
 
   web:
     name: web (test)
