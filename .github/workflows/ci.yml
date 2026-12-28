@@ -40,6 +40,18 @@ jobs:
   api:
     name: api (test + lint)
     runs-on: ubuntu-latest
+    # A push to bmo with an open PR into master fires both a `push`
+    # and a `pull_request` run for the *same* commit. Both hit the
+    # same live Supabase `staging` schema with no fixture isolation
+    # between concurrent test runs — two full suites running at once
+    # against shared rows produces exactly the kind of one-off
+    # failure ("listing not found", a wrong search_path, etc.) that
+    # looks like a flaky test but isn't one. Serialize by the actual
+    # commit (not the ref, which differs between push and PR events)
+    # so the second run queues instead of racing the first.
+    concurrency:
+      group: api-db-${{ github.event.pull_request.head.sha || github.sha }}
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
