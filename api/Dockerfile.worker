@@ -1,0 +1,21 @@
+# Background worker (cmd/worker): claims queued scoring/tailoring jobs
+# and runs the real LLM-backed call — see
+# internal/application/jobs and the "Async job queue" change. No HTTP
+# port, no Chromium/Bun — it never renders PDFs, only calls the Hermes
+# API over HTTPS.
+#
+# Build from the repo root:
+#   docker build -f api/Dockerfile.worker -t headhunter-worker .
+
+FROM golang:1.25-bookworm AS builder
+WORKDIR /src
+COPY api/go.mod api/go.sum ./
+RUN go mod download
+COPY api/ ./
+RUN CGO_ENABLED=0 go build -o /out/worker ./cmd/worker
+
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=builder /out/worker /app/worker
+CMD ["/app/worker"]
