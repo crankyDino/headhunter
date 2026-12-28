@@ -8,7 +8,7 @@ One entry per merged PR. Dates are the merge date (UTC).
 
 ## 2026-12-28
 
-- **#PENDING** Taxonomy Tier 1 missed common synonyms ("developer" vs
+- **#31** Taxonomy Tier 1 missed common synonyms ("developer" vs
   "engineer") — `NO TAXONOMY MATCH` on inputs like the UI's own
   placeholder text. Added `Developer`/other synonym aliases
   (`0012_role_developer_synonyms.sql`, additive — appends via
