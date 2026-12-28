@@ -7,6 +7,36 @@ on:
     branches: [master]
 
 jobs:
+  commit-hygiene:
+    name: commit hygiene (no AI attribution trailers)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # House rule: no "Co-Authored-By"/"Generated with" AI attribution
+      # trailers in commit messages (see AGENTS.md). Coding agents
+      # (Claude Code, etc.) add these by default — this is the check
+      # that catches one slipping through review, not a substitute for
+      # telling the agent not to add it in the first place.
+      - name: check commit messages for AI attribution trailers
+        run: |
+          case "${{ github.event_name }}" in
+            pull_request) range="${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}" ;;
+            *) range="${{ github.event.before }}..${{ github.sha }}" ;;
+          esac
+          if ! git rev-parse "$range" >/dev/null 2>&1; then
+            range="${{ github.sha }}"
+          fi
+          bad=$(git log "$range" --format='%H %B---END---' \
+            | grep -iE 'co-authored-by:.*(claude|anthropic|openai|chatgpt|gpt-[0-9]|copilot|gemini)|generated (with|by).*(claude|anthropic|openai|chatgpt|copilot|gemini)' \
+            || true)
+          if [ -n "$bad" ]; then
+            echo "Commit(s) contain an AI attribution trailer — not allowed (see AGENTS.md):"
+            echo "$bad"
+            exit 1
+          fi
+
   api:
     name: api (test + lint)
     runs-on: ubuntu-latest
@@ -19,6 +49,19 @@ jobs:
       - name: go vet
         working-directory: api
         run: go vet ./...
+      # Tests connect straight to the real Supabase project (ADR-0003:
+      # no local Postgres) against the "staging" schema. Apply every
+      # migration before testing, every run, so schema drift on that
+      # shared project (a table added/changed since the last run)
+      # can't surface as a flaky-looking "relation ... does not exist"
+      # test failure — cmd/migrate tracks its own schema_migrations
+      # per schema and skips anything already applied, so this is a
+      # no-op most runs.
+      - name: migrate staging schema
+        working-directory: api
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: go run ./cmd/migrate ../supabase/migrations staging
       - name: go test
         working-directory: api
         env:

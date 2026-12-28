@@ -72,7 +72,7 @@ func Load() (Config, error) {
 		CVRenderCLIPath:        os.Getenv("CV_RENDER_CLI_PATH"),
 		ChromiumPath:           os.Getenv("CHROMIUM_PATH"),
 		CORSAllowedOrigin:      os.Getenv("CORS_ALLOWED_ORIGIN"),
-		InternalTriggerSecret:  os.Getenv("INTERNAL_TRIGGER_SECRET"),
+		InternalTriggerSecret:  os.Getenv("HEADHUNTER_API_KEY"),
 	}
 	if cfg.BunPath == "" {
 		cfg.BunPath = "bun"

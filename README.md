@@ -28,7 +28,7 @@ Scoring and tailoring requests are queued (`jobs` table) and return `202 {job_id
 
 The two can run side by side (claiming uses `FOR UPDATE SKIP LOCKED`), so switching back to `cmd/worker` later just means uncommenting its block in `render.yaml`.
 
-**Enabling it.** Set `INTERNAL_TRIGGER_SECRET` on the API (e.g. `openssl rand -hex 32`). If it's unset or empty, the endpoint is disabled and returns `404`, so it fails closed. Callers send the secret in the `X-Internal-Trigger-Secret` header. A missing or wrong value gets `401`. The endpoint deliberately doesn't accept a user's Supabase JWT.
+**Enabling it.** Set `HEADHUNTER_API_KEY` on the API (e.g. `openssl rand -hex 32`). If it's unset or empty, the endpoint is disabled and returns `404`, so it fails closed. Callers send the secret in the `X-Internal-Trigger-Secret` header. A missing or wrong value gets `401`. The endpoint deliberately doesn't accept a user's Supabase JWT.
 
 **Request.** `POST /internal/jobs/process?limit=N` with no body. `limit` defaults to `5`, is capped at `20`, and a non-positive or non-integer value gets `400`. A call stops claiming new jobs once the queue is empty, `limit` jobs have been claimed, or a ~20s budget is spent, whichever comes first. A job that's already claimed always runs to completion and is written back, even if the caller hangs up. Each LLM call can take a while, so give the caller's HTTP timeout some headroom (e.g. 120s).
 
@@ -51,7 +51,7 @@ A `"failed"` result means that job's run failed and it's been marked `failed` in
 **The endpoint isn't tied to any scheduler.** It's a plain authenticated POST with no caller-specific payload or headers, so any cron-like scheduler can drive it. From a crontab:
 
 ```sh
-* * * * * curl -fsS -X POST -H "X-Internal-Trigger-Secret: $INTERNAL_TRIGGER_SECRET" "https://<api-host>/internal/jobs/process?limit=5"
+* * * * * curl -fsS -X POST -H "X-Internal-Trigger-Secret: $HEADHUNTER_API_KEY" "https://<api-host>/internal/jobs/process?limit=5"
 ```
 
 **Example: n8n** (what this deployment uses; the same wiring works with Render Cron Jobs, GitHub Actions `schedule`, or anything else):

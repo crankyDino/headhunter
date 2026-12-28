@@ -103,7 +103,7 @@ func TestLoad_SupabaseStorageSettingsAreOptional(t *testing.T) {
 }
 
 func TestLoad_ReadsInternalTriggerSecret(t *testing.T) {
-	t.Setenv("INTERNAL_TRIGGER_SECRET", "shh-trigger")
+	t.Setenv("HEADHUNTER_API_KEY", "shh-trigger")
 
 	cfg, err := config.Load()
 	if err != nil {
@@ -115,7 +115,7 @@ func TestLoad_ReadsInternalTriggerSecret(t *testing.T) {
 }
 
 func TestLoad_InternalTriggerSecretIsOptionalAndHasNoDefault(t *testing.T) {
-	t.Setenv("INTERNAL_TRIGGER_SECRET", "")
+	t.Setenv("HEADHUNTER_API_KEY", "")
 
 	cfg, err := config.Load()
 	if err != nil {

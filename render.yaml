@@ -41,7 +41,7 @@ services:
         sync: false
       - key: HERMES_API_KEY
         sync: false
-      - key: INTERNAL_TRIGGER_SECRET
+      - key: HEADHUNTER_API_KEY
         # Shared secret for POST /internal/jobs/process (the scheduler-
         # triggered job-queue drain). Leave unset to keep that endpoint
         # disabled (404).
@@ -57,7 +57,7 @@ services:
   # process costs more than self-hosting can spare right now. The job
   # queue is instead drained by an external scheduler calling
   # POST /internal/jobs/process on headhunter-api (needs
-  # INTERNAL_TRIGGER_SECRET above). Uncomment to run cmd/worker as a
+  # HEADHUNTER_API_KEY above). Uncomment to run cmd/worker as a
   # persistent process again once there are resources for it — both
   # paths run the same claim-and-run code, so they can also coexist.
   #
