@@ -10,6 +10,7 @@ Conventions for any agent (human or AI) working in this repo. Read this before w
 4. **Nothing sent to the LLM** may contain contact details or special personal information (ID number, race/EE status, health, religion, criminal record). This goes through `StripForLLM` only — no other path builds an LLM payload.
 5. **Never log** CV contents, credentials, or tokens. `user_id` only in logs.
 6. **Secrets never touch git.** `.env` is gitignored; only `.env.example` (no real values) is committed. The Supabase DB password lives in `.env` / the shell environment, never pasted into a file this repo tracks.
+7. **No AI attribution trailers in commit messages** (`Co-Authored-By: Claude ...`, `Generated with ...`, etc.). A coding agent delegated a commit is still Ashley's commit. Checked in CI (`commit-hygiene` job) — fix the commit message, don't suppress the check.
 
 ## Architecture (Go API, `api/`)
 

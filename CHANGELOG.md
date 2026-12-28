@@ -8,12 +8,13 @@ One entry per merged PR. Dates are the merge date (UTC).
 
 ## 2026-12-28
 
-- **#26** (open, not yet merged; date is when the PR was opened, so
-  set it to the merge date on merge) Scheduler-triggered job-queue
-  drain: new `POST /internal/jobs/process?limit=N` claims and runs up
-  to N pending scoring/tailoring jobs per call (default 5, max 20,
-  ~20s claim budget). It's authenticated by an `X-Internal-Trigger-Secret`
-  shared secret (`INTERNAL_TRIGGER_SECRET`) and disabled (404) when
+- **#27** `render.yaml`: `headhunter-api`/`headhunter-web` switched to
+  the `free` compute plan (`starter` requires a card on file).
+- **#26** Scheduler-triggered job-queue drain: new
+  `POST /internal/jobs/process?limit=N` claims and runs up to N
+  pending scoring/tailoring jobs per call (default 5, max 20, ~20s
+  claim budget). It's authenticated by an `X-Internal-Trigger-Secret`
+  shared secret (`HEADHUNTER_API_KEY`) and disabled (404) when
   that's unset. The claim-and-run logic moved out of `cmd/worker`
   into `application/jobs.Processor`, which both paths now share.
   `headhunter-worker` is parked (commented out) in `render.yaml`.

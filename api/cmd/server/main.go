@@ -132,7 +132,7 @@ func main() {
 	mediator.Register[apprender.RenderCVQuery, apprender.RenderCVResponse](m, apprender.RenderCVHandler{Templates: cvTemplateRepo, CVs: cvRepo, Storage: templateStorage, Renderer: documentRenderer})
 
 	if cfg.InternalTriggerSecret == "" {
-		log.Printf("INTERNAL_TRIGGER_SECRET unset: POST /internal/jobs/process is disabled")
+		log.Printf("HEADHUNTER_API_KEY unset: POST /internal/jobs/process is disabled")
 	}
 	router := httpapi.CORS(cfg.CORSAllowedOrigin)(httpapi.NewRouter(m, verifier, httpapi.WithInternalTriggerSecret(cfg.InternalTriggerSecret)))
 
