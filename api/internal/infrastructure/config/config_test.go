@@ -101,3 +101,30 @@ func TestLoad_SupabaseStorageSettingsAreOptional(t *testing.T) {
 		t.Fatalf("unexpected error with Storage settings unset: %v", err)
 	}
 }
+
+func TestLoad_ReadsInternalTriggerSecret(t *testing.T) {
+	t.Setenv("INTERNAL_TRIGGER_SECRET", "shh-trigger")
+
+	cfg, err := config.Load()
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if cfg.InternalTriggerSecret != "shh-trigger" {
+		t.Fatalf("got InternalTriggerSecret %q, want it read from the environment", cfg.InternalTriggerSecret)
+	}
+}
+
+func TestLoad_InternalTriggerSecretIsOptionalAndHasNoDefault(t *testing.T) {
+	t.Setenv("INTERNAL_TRIGGER_SECRET", "")
+
+	cfg, err := config.Load()
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	// Empty must stay empty: an empty secret is what disables
+	// POST /internal/jobs/process (fail closed), so no default may
+	// ever be filled in here.
+	if cfg.InternalTriggerSecret != "" {
+		t.Fatalf("got InternalTriggerSecret %q, want empty", cfg.InternalTriggerSecret)
+	}
+}
