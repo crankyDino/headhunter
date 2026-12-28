@@ -8,6 +8,19 @@ One entry per merged PR. Dates are the merge date (UTC).
 
 ## 2026-12-28
 
+- **#PENDING** Taxonomy Tier 1 missed common synonyms ("developer" vs
+  "engineer") — `NO TAXONOMY MATCH` on inputs like the UI's own
+  placeholder text. Added `Developer`/other synonym aliases
+  (`0012_role_developer_synonyms.sql`, additive — appends via
+  `array_agg(distinct ...)`, doesn't overwrite hand-added aliases) and
+  fixed the misleading placeholder. Also adds a `migrate-prod` CI job
+  that runs `cmd/migrate` against the `prod` schema on every push to
+  `master`, replacing the manual step. Known gap: it races Render's
+  own deploy webhook (both fire off the same push, no ordering
+  guarantee) — every migration so far is additive, so the realistic
+  worst case is a few seconds of failed requests on a feature needing
+  a not-yet-applied column, not data loss. `cmd/migrate` is
+  idempotent either way.
 - **#27** `render.yaml`: `headhunter-api`/`headhunter-web` switched to
   the `free` compute plan (`starter` requires a card on file).
 - **#26** Scheduler-triggered job-queue drain: new
