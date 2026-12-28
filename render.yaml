@@ -25,7 +25,7 @@ services:
     runtime: docker
     dockerfilePath: ./api/Dockerfile
     dockerContext: .
-    plan: starter
+    plan: free
     region: oregon
     healthCheckPath: /healthz
     envVars:
@@ -81,7 +81,7 @@ services:
     runtime: docker
     dockerfilePath: ./web/Dockerfile
     dockerContext: .
-    plan: starter
+    plan: free
     region: oregon
     # Render auto-translates a Docker service's envVars into
     # --build-arg values for matching `ARG` lines in the Dockerfile
