@@ -22,6 +22,11 @@ ENV PUBLIC_API_URL=$PUBLIC_API_URL
 ENV PUBLIC_SUPABASE_URL=$PUBLIC_SUPABASE_URL
 ENV PUBLIC_SUPABASE_ANON_KEY=$PUBLIC_SUPABASE_ANON_KEY
 
+# TEMPORARY debug line — remove once the "supabaseUrl is required" runtime
+# error is diagnosed. Prints presence/length only, never the actual value,
+# so this is safe to leave in a build log.
+RUN echo "DEBUG build-arg check: PUBLIC_API_URL len=${#PUBLIC_API_URL} PUBLIC_SUPABASE_URL len=${#PUBLIC_SUPABASE_URL} PUBLIC_SUPABASE_ANON_KEY len=${#PUBLIC_SUPABASE_ANON_KEY}"
+
 RUN bun run prepare && bun run build
 
 FROM oven/bun:1-slim
