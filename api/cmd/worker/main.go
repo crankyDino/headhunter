@@ -6,13 +6,10 @@ package main
 
 import (
 	"context"
-	"encoding/json"
-	"errors"
 	"log"
 	"time"
 
 	appjobs "github.com/crankyDino/headhunter/api/internal/application/jobs"
-	"github.com/crankyDino/headhunter/api/internal/domain"
 	"github.com/crankyDino/headhunter/api/internal/infrastructure/agent"
 	"github.com/crankyDino/headhunter/api/internal/infrastructure/config"
 	"github.com/crankyDino/headhunter/api/internal/infrastructure/db"
@@ -44,7 +41,10 @@ func main() {
 	listingRepo := db.NewListingRepository(pool)
 	alignmentScorer := agent.NewHermesAgentClient(cfg.HermesAPIURL, cfg.HermesAPIKey)
 
-	w := worker{
+	// The claim-and-run logic lives in application/jobs.Processor,
+	// shared with POST /internal/jobs/process (cmd/server) so the two
+	// ways of draining the queue can never drift apart.
+	p := appjobs.Processor{
 		Jobs:     jobRepo,
 		CVs:      cvRepo,
 		Listings: listingRepo,
@@ -54,94 +54,12 @@ func main() {
 
 	log.Printf("headhunter worker started, polling every %s", pollInterval)
 	for {
-		processed, err := w.processOne(ctx)
+		_, processed, err := p.ProcessOne(ctx)
 		if err != nil {
 			log.Printf("worker: %v", err)
 		}
 		if !processed {
 			time.Sleep(pollInterval)
 		}
-	}
-}
-
-// worker builds its own domain.CV/domain.Listing fetches directly
-// rather than going through the mediator, since it isn't serving HTTP
-// requests (see ADR-0002: cmd/worker is its own composition root, not
-// required to route through the same mediator instance as cmd/server).
-type worker struct {
-	Jobs     domain.JobRepository
-	CVs      domain.CVRepository
-	Listings domain.ListingRepository
-	Scorer   domain.AlignmentScorer
-	Tailor   domain.CVTailor
-}
-
-// processOne claims and runs at most one job. Returns processed=false
-// (not an error) when the queue was empty, so the caller knows to
-// sleep before polling again instead of busy-looping.
-func (w worker) processOne(ctx context.Context) (processed bool, err error) {
-	job, err := w.Jobs.ClaimNext(ctx)
-	if err != nil {
-		if errors.Is(err, domain.ErrNoPendingJob) {
-			return false, nil
-		}
-		return false, err
-	}
-
-	result, runErr := w.run(ctx, job)
-	if runErr != nil {
-		if failErr := w.Jobs.Fail(ctx, job.ID, runErr.Error()); failErr != nil {
-			return true, failErr
-		}
-		return true, nil
-	}
-	if err := w.Jobs.Complete(ctx, job.ID, result); err != nil {
-		return true, err
-	}
-	return true, nil
-}
-
-func (w worker) run(ctx context.Context, job domain.Job) ([]byte, error) {
-	switch job.Type {
-	case domain.JobTypeScore:
-		var payload appjobs.ScorePayload
-		if err := payload.Decode(job.Payload); err != nil {
-			return nil, err
-		}
-		cv, err := w.CVs.Get(ctx, job.UserID, payload.CVID)
-		if err != nil {
-			return nil, err
-		}
-		listing, err := w.Listings.Get(ctx, payload.ListingID)
-		if err != nil {
-			return nil, err
-		}
-		score, err := w.Scorer.ScoreAlignment(ctx, cv, listing)
-		if err != nil {
-			return nil, err
-		}
-		return json.Marshal(score)
-
-	case domain.JobTypeTailor:
-		var payload appjobs.TailorPayload
-		if err := payload.Decode(job.Payload); err != nil {
-			return nil, err
-		}
-		cv, err := w.CVs.Get(ctx, job.UserID, payload.CVID)
-		if err != nil {
-			return nil, err
-		}
-		listing, err := w.Listings.Get(ctx, payload.ListingID)
-		if err != nil {
-			return nil, err
-		}
-		tailored, err := w.Tailor.TailorCV(ctx, cv, listing)
-		if err != nil {
-			return nil, err
-		}
-		return json.Marshal(tailored)
-
-	default:
-		return nil, errors.New("worker: unknown job type: " + string(job.Type))
 	}
 }

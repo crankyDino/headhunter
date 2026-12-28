@@ -44,6 +44,11 @@ type Config struct {
 	// auth is Bearer-token-only (never cookies), so there's no
 	// CSRF-via-credentialed-cookie risk from a permissive origin.
 	CORSAllowedOrigin string
+	// InternalTriggerSecret is the shared secret an external scheduler
+	// must send (X-Internal-Trigger-Secret header) to call
+	// POST /internal/jobs/process. No default: empty means that endpoint
+	// is disabled entirely (fails closed with 404). Never logged.
+	InternalTriggerSecret string
 }
 
 // Load reads configuration from the environment, applying defaults where
@@ -67,6 +72,7 @@ func Load() (Config, error) {
 		CVRenderCLIPath:        os.Getenv("CV_RENDER_CLI_PATH"),
 		ChromiumPath:           os.Getenv("CHROMIUM_PATH"),
 		CORSAllowedOrigin:      os.Getenv("CORS_ALLOWED_ORIGIN"),
+		InternalTriggerSecret:  os.Getenv("INTERNAL_TRIGGER_SECRET"),
 	}
 	if cfg.BunPath == "" {
 		cfg.BunPath = "bun"

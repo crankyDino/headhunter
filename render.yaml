@@ -2,15 +2,18 @@
 #
 # Deploy: push this repo to GitHub, then in the Render dashboard
 # "New +" -> "Blueprint" -> pick this repo. Render reads this file and
-# creates all three services. After the first deploy, fill in the
+# creates the services below. After the first deploy, fill in the
 # `sync: false` secrets in the dashboard (Render deliberately never
 # reads secrets from this file — see "Secrets" below).
 #
 # Services:
 #   headhunter-api    - Go API, public, also shells out to Bun+Chromium
 #                        to render CV PDFs (api/Dockerfile)
-#   headhunter-worker - Go background worker, claims scoring/tailoring
-#                        jobs from the Postgres queue (api/Dockerfile.worker)
+#   headhunter-worker - PARKED (commented out below). Go background
+#                        worker for the Postgres job queue
+#                        (api/Dockerfile.worker). The queue is drained
+#                        by POST /internal/jobs/process on a scheduler
+#                        instead — see README.md "Draining the job queue".
 #   headhunter-web    - SvelteKit frontend (web/Dockerfile)
 #
 # None of these need a Render-managed Postgres: the database is the
@@ -38,6 +41,11 @@ services:
         sync: false
       - key: HERMES_API_KEY
         sync: false
+      - key: INTERNAL_TRIGGER_SECRET
+        # Shared secret for POST /internal/jobs/process (the scheduler-
+        # triggered job-queue drain). Leave unset to keep that endpoint
+        # disabled (404).
+        sync: false
       - key: CORS_ALLOWED_ORIGIN
         # Fill in after the first deploy, once headhunter-web has a
         # real URL (see "First deploy" below). Defaults to "*" if
@@ -45,20 +53,28 @@ services:
         # cookie-based, but locking it down is still good practice.
         value: https://headhunter-web.onrender.com
 
-  - type: worker
-    name: headhunter-worker
-    runtime: docker
-    dockerfilePath: ./api/Dockerfile.worker
-    dockerContext: .
-    plan: starter
-    region: oregon
-    envVars:
-      - key: DATABASE_URL
-        sync: false
-      - key: HERMES_API_URL
-        sync: false
-      - key: HERMES_API_KEY
-        sync: false
+  # headhunter-worker is parked, not deleted: an always-on worker
+  # process costs more than self-hosting can spare right now. The job
+  # queue is instead drained by an external scheduler calling
+  # POST /internal/jobs/process on headhunter-api (needs
+  # INTERNAL_TRIGGER_SECRET above). Uncomment to run cmd/worker as a
+  # persistent process again once there are resources for it — both
+  # paths run the same claim-and-run code, so they can also coexist.
+  #
+  # - type: worker
+  #   name: headhunter-worker
+  #   runtime: docker
+  #   dockerfilePath: ./api/Dockerfile.worker
+  #   dockerContext: .
+  #   plan: starter
+  #   region: oregon
+  #   envVars:
+  #     - key: DATABASE_URL
+  #       sync: false
+  #     - key: HERMES_API_URL
+  #       sync: false
+  #     - key: HERMES_API_KEY
+  #       sync: false
 
   - type: web
     name: headhunter-web

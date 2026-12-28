@@ -12,10 +12,29 @@ import (
 	"github.com/crankyDino/headhunter/api/internal/platform/mediator"
 )
 
+// RouterOption configures optional, off-by-default parts of the router.
+type RouterOption func(*routerOptions)
+
+type routerOptions struct {
+	internalTriggerSecret string
+}
+
+// WithInternalTriggerSecret enables POST /internal/jobs/process, guarded
+// by the given shared secret (see RequireInternalTriggerSecret). An
+// empty secret leaves it disabled — the default without this option.
+func WithInternalTriggerSecret(secret string) RouterOption {
+	return func(o *routerOptions) { o.internalTriggerSecret = secret }
+}
+
 // NewRouter builds the HTTP router for the API, wired against the given
 // mediator and TokenVerifier. This is called once from the composition
 // root (cmd/server).
-func NewRouter(m *mediator.Mediator, verifier domain.TokenVerifier) http.Handler {
+func NewRouter(m *mediator.Mediator, verifier domain.TokenVerifier, opts ...RouterOption) http.Handler {
+	var o routerOptions
+	for _, opt := range opts {
+		opt(&o)
+	}
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", healthzHandler(m))
 
@@ -47,6 +66,14 @@ func NewRouter(m *mediator.Mediator, verifier domain.TokenVerifier) http.Handler
 	mux.Handle("GET /roles", auth(listRolesHandler(m)))
 	mux.Handle("GET /roles/suggest", auth(suggestRolesHandler(m)))
 	mux.Handle("GET /jobs/{id}", auth(getJobHandler(m)))
+
+	// System trigger, not a user action: shared-secret auth, never the
+	// Supabase JWT path. Not registered at all (404) unless a secret is
+	// configured — fail closed.
+	if o.internalTriggerSecret != "" {
+		internal := RequireInternalTriggerSecret(o.internalTriggerSecret)
+		mux.Handle("POST /internal/jobs/process", internal(processJobsHandler(m)))
+	}
 
 	return mux
 }

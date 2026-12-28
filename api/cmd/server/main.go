@@ -18,6 +18,7 @@ import (
 	approles "github.com/crankyDino/headhunter/api/internal/application/roles"
 	appsp "github.com/crankyDino/headhunter/api/internal/application/searchprofile"
 	"github.com/crankyDino/headhunter/api/internal/domain"
+	"github.com/crankyDino/headhunter/api/internal/infrastructure/agent"
 	"github.com/crankyDino/headhunter/api/internal/infrastructure/auth"
 	"github.com/crankyDino/headhunter/api/internal/infrastructure/config"
 	"github.com/crankyDino/headhunter/api/internal/infrastructure/db"
@@ -82,6 +83,11 @@ func main() {
 	templateStorage := storage.NewSupabaseStorageClient(cfg.SupabaseURL, cfg.SupabaseServiceRoleKey, cvTemplatesBucket)
 
 	jobRepo := db.NewJobRepository(pool)
+	listingRepo := db.NewListingRepository(pool)
+	// Only used by POST /internal/jobs/process (the HTTP-triggered
+	// alternative to cmd/worker). HERMES_API_URL/KEY unset just means
+	// those jobs get marked failed, not that the server won't start.
+	alignmentScorer := agent.NewHermesAgentClient(cfg.HermesAPIURL, cfg.HermesAPIKey)
 
 	// Same optional-at-startup treatment: no CV_RENDER_CLI_PATH/CHROMIUM_PATH
 	// just means GET /cv-templates/{id}/render fails at the handler.
@@ -112,11 +118,23 @@ func main() {
 	mediator.Register[appjobs.EnqueueScoreJobCommand, appjobs.EnqueueJobResponse](m, appjobs.EnqueueScoreJobHandler{Jobs: jobRepo})
 	mediator.Register[appjobs.EnqueueTailorJobCommand, appjobs.EnqueueJobResponse](m, appjobs.EnqueueTailorJobHandler{Jobs: jobRepo})
 	mediator.Register[appjobs.GetJobQuery, appjobs.GetJobResponse](m, appjobs.GetJobHandler{Jobs: jobRepo})
+	mediator.Register[appjobs.ProcessBatchCommand, appjobs.ProcessBatchResponse](m, appjobs.ProcessBatchHandler{
+		Processor: appjobs.Processor{
+			Jobs:     jobRepo,
+			CVs:      cvRepo,
+			Listings: listingRepo,
+			Scorer:   alignmentScorer,
+			Tailor:   alignmentScorer,
+		},
+	})
 	mediator.Register[approles.ListRolesQuery, approles.ListRolesResponse](m, approles.ListRolesHandler{Roles: roleRepo})
 	mediator.Register[approles.SuggestRolesQuery, approles.SuggestRolesResponse](m, approles.SuggestRolesHandler{Roles: roleRepo})
 	mediator.Register[apprender.RenderCVQuery, apprender.RenderCVResponse](m, apprender.RenderCVHandler{Templates: cvTemplateRepo, CVs: cvRepo, Storage: templateStorage, Renderer: documentRenderer})
 
-	router := httpapi.CORS(cfg.CORSAllowedOrigin)(httpapi.NewRouter(m, verifier))
+	if cfg.InternalTriggerSecret == "" {
+		log.Printf("INTERNAL_TRIGGER_SECRET unset: POST /internal/jobs/process is disabled")
+	}
+	router := httpapi.CORS(cfg.CORSAllowedOrigin)(httpapi.NewRouter(m, verifier, httpapi.WithInternalTriggerSecret(cfg.InternalTriggerSecret)))
 
 	addr := ":" + cfg.Port
 	log.Printf("headhunter api listening on %s", addr)
