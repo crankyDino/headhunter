@@ -8,7 +8,7 @@ One entry per merged PR. Dates are the merge date (UTC).
 
 ## 2026-12-28
 
-- **#PENDING** Terms-of-use footer/page (informal DPA disclosure, since
+- **#32** Terms-of-use footer/page (informal DPA disclosure, since
   this is a personal/self-hosted tool, not a product — see PLAN.md's
   amended Risk 1), dashboard logo now links home, and a scaffold for
   Slice 11 (morning email): `GET /internal/digest/users` lists users
