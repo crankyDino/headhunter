@@ -8,6 +8,12 @@ One entry per merged PR. Dates are the merge date (UTC).
 
 ## 2026-12-28
 
+- **#PENDING** Search profile edit: `/profiles` now has Edit/Delete per
+  profile (backend `PATCH`/`DELETE /search-profiles/{id}` already
+  existed, frontend never called either). Also added the missing
+  remote-type/min-salary/keywords/exclusions fields to the create
+  form itself — without them, edit would've had nothing to edit on
+  those fields either, since create never set them.
 - **#32** Terms-of-use footer/page (informal DPA disclosure, since
   this is a personal/self-hosted tool, not a product — see PLAN.md's
   amended Risk 1), dashboard logo now links home, and a scaffold for
