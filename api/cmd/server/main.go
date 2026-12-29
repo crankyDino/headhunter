@@ -11,6 +11,7 @@ import (
 	appaccount "github.com/crankyDino/headhunter/api/internal/application/account"
 	appcv "github.com/crankyDino/headhunter/api/internal/application/cv"
 	appcvt "github.com/crankyDino/headhunter/api/internal/application/cvtemplate"
+	appdigest "github.com/crankyDino/headhunter/api/internal/application/digest"
 	appfeed "github.com/crankyDino/headhunter/api/internal/application/feed"
 	appjobs "github.com/crankyDino/headhunter/api/internal/application/jobs"
 	"github.com/crankyDino/headhunter/api/internal/application/ping"
@@ -64,6 +65,7 @@ func main() {
 	consentRepo := db.NewConsentRepository(pool)
 	cvTemplateRepo := db.NewCVTemplateRepository(pool)
 	roleRepo := db.NewRoleRepository(pool)
+	digestRepo := db.NewDigestRepository(pool)
 	// Prefer JWKS/ES256 — this is Supabase's current default signing
 	// scheme for new/migrated projects (this project included: its real
 	// Auth-issued tokens are ES256, not HS256). HS256Verifier stays
@@ -129,6 +131,7 @@ func main() {
 	})
 	mediator.Register[approles.ListRolesQuery, approles.ListRolesResponse](m, approles.ListRolesHandler{Roles: roleRepo})
 	mediator.Register[approles.SuggestRolesQuery, approles.SuggestRolesResponse](m, approles.SuggestRolesHandler{Roles: roleRepo})
+	mediator.Register[appdigest.ListEligibleUsersQuery, appdigest.ListEligibleUsersResponse](m, appdigest.ListEligibleUsersHandler{Digest: digestRepo})
 	mediator.Register[apprender.RenderCVQuery, apprender.RenderCVResponse](m, apprender.RenderCVHandler{Templates: cvTemplateRepo, CVs: cvRepo, Storage: templateStorage, Renderer: documentRenderer})
 
 	if cfg.InternalTriggerSecret == "" {

@@ -65,3 +65,7 @@ A `"failed"` result means that job's run failed and it's been marked `failed` in
 3. Optionally, branch on `{{$json.failed}} > 0` to send an alert.
 
 If jobs pile up faster than one call per interval drains them, shorten the interval or raise `limit` (max 20).
+
+## Morning email (Slice 11) — scaffold only, not built yet
+
+`GET /internal/digest/users` exists ahead of the real feature: same auth as `/internal/jobs/process` (`X-Internal-Trigger-Secret` / `HEADHUNTER_API_KEY`, 404 when unset), returns `{"users": [{"user_id", "relevant", "above_threshold", "closing_soon"}, ...]}` for every user with at least one search profile who hasn't paused processing. The counts are always zero for now — the actual per-profile aggregation (relevant/above-threshold/closing-soon-window) hasn't been built. Not wired into an n8n workflow yet; do that once the counts are real.
