@@ -73,6 +73,11 @@ func NewRouter(m *mediator.Mediator, verifier domain.TokenVerifier, opts ...Rout
 	if o.internalTriggerSecret != "" {
 		internal := RequireInternalTriggerSecret(o.internalTriggerSecret)
 		mux.Handle("POST /internal/jobs/process", internal(processJobsHandler(m)))
+		// Slice 11 (morning email) scaffold: lists who's eligible for a
+		// digest. Counts are zeroed until the real aggregation lands —
+		// see application/digest's package doc. Same shared-secret auth
+		// as the line above, same fail-closed-when-unset behavior.
+		mux.Handle("GET /internal/digest/users", internal(listDigestEligibleUsersHandler(m)))
 	}
 
 	return mux
