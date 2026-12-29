@@ -8,7 +8,7 @@ One entry per merged PR. Dates are the merge date (UTC).
 
 ## 2026-12-28
 
-- **#PENDING** Search profile edit: `/profiles` now has Edit/Delete per
+- **#33** Search profile edit: `/profiles` now has Edit/Delete per
   profile (backend `PATCH`/`DELETE /search-profiles/{id}` already
   existed, frontend never called either). Also added the missing
   remote-type/min-salary/keywords/exclusions fields to the create
