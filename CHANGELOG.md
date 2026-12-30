@@ -8,7 +8,7 @@ One entry per merged PR. Dates are the merge date (UTC).
 
 ## 2026-12-30
 
-- **#PENDING-D** Found and fixed the actual "why is there no logging"
+- **#36** Found and fixed the actual "why is there no logging"
   gap: every HTTP handler's fallback 500 path (16 files, ~22 call
   sites) silently discarded the real error — never logged it
   server-side, never surfaced it anywhere — before returning a generic
