@@ -46,6 +46,22 @@ func (r *SourceCompanyRepository) ListEnabled(ctx context.Context) ([]domain.Sou
 	return companies, nil
 }
 
+func (r *SourceCompanyRepository) List(ctx context.Context) ([]domain.SourceCompany, error) {
+	rows, err := r.q.ListSourceCompanies(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("db: list source companies: %w", err)
+	}
+	companies := make([]domain.SourceCompany, 0, len(rows))
+	for _, row := range rows {
+		c, err := rowToSourceCompany(row)
+		if err != nil {
+			return nil, err
+		}
+		companies = append(companies, c)
+	}
+	return companies, nil
+}
+
 func rowToSourceCompany(row sqlcgen.SourceCompany) (domain.SourceCompany, error) {
 	id, err := fromPgUUID(row.ID)
 	if err != nil {

@@ -66,6 +66,11 @@ func NewRouter(m *mediator.Mediator, verifier domain.TokenVerifier, opts ...Rout
 	mux.Handle("GET /roles", auth(listRolesHandler(m)))
 	mux.Handle("GET /roles/suggest", auth(suggestRolesHandler(m)))
 	mux.Handle("GET /jobs/{id}", auth(getJobHandler(m)))
+	// A logged-in user clicking a dashboard button, not a machine
+	// caller — normal session auth, unlike /internal/*'s shared secret
+	// (which must never be embedded in client-side JS).
+	mux.Handle("POST /ingest", auth(triggerIngestHandler(m)))
+	mux.Handle("GET /source-companies", auth(listSourceCompaniesHandler(m)))
 
 	// System trigger, not a user action: shared-secret auth, never the
 	// Supabase JWT path. Not registered at all (404) unless a secret is

@@ -65,3 +65,37 @@ func (q *Queries) ListEnabledSourceCompanies(ctx context.Context) ([]SourceCompa
 	}
 	return items, nil
 }
+
+const listSourceCompanies = `-- name: ListSourceCompanies :many
+select id, platform, company_slug, enabled, created_at from source_companies
+order by platform, company_slug
+`
+
+// All configured companies, enabled or not — for the "what sources are
+// configured" overview, as opposed to ListEnabledSourceCompanies which
+// is what actually gets ingested.
+func (q *Queries) ListSourceCompanies(ctx context.Context) ([]SourceCompany, error) {
+	rows, err := q.db.Query(ctx, listSourceCompanies)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []SourceCompany
+	for rows.Next() {
+		var i SourceCompany
+		if err := rows.Scan(
+			&i.ID,
+			&i.Platform,
+			&i.CompanySlug,
+			&i.Enabled,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

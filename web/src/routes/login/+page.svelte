@@ -1,5 +1,6 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
+  import { auth } from "#lib/auth.svelte";
   import { supabase } from "#lib/supabase";
 
   let email = $state("");
@@ -7,6 +8,15 @@
   let mode: "signin" | "signup" = $state("signin");
   let error = $state("");
   let busy = $state(false);
+
+  // Already signed in and landed on /login anyway (bookmark, back
+  // button, stale tab) -> bounce to the dashboard instead of showing
+  // the form again.
+  $effect(() => {
+    if (!auth.loading && auth.session) {
+      goto("/");
+    }
+  });
 
   async function submit(e: Event) {
     e.preventDefault();
@@ -27,15 +37,15 @@
         mode = "signin";
         return;
       }
-      await goto("/profiles");
+      await goto("/");
     } finally {
       busy = false;
     }
   }
 </script>
 
-<div class="bg-grain relative flex min-h-screen items-center justify-center bg-ground px-4">
-  <div class="relative z-10 w-full max-w-sm border border-ink bg-surface p-8">
+<div class="flex items-center justify-center">
+  <div class="w-full max-w-sm border border-ink bg-surface p-8">
     <p class="font-mono text-xs tracking-wide text-ink/60 uppercase">Headhunter / Access</p>
     <h1 class="mt-1 text-3xl font-extrabold tracking-tight">Sign in</h1>
 

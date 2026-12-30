@@ -66,6 +66,19 @@ A `"failed"` result means that job's run failed and it's been marked `failed` in
 
 If jobs pile up faster than one call per interval drains them, shorten the interval or raise `limit` (max 20).
 
+## Pulling new listings — `POST /ingest`
+
+`POST /ingest` runs ingestion for every enabled row in `source_companies`
+(same thing as `cmd/ingest -all`, but as a dashboard button instead of a
+CLI). Normal session auth, not the internal-trigger secret — this is a
+user clicking a button, not a machine caller. One company failing
+(rate limit, bad adapter) doesn't stop the rest; each company's result
+is reported separately, errors included. `GET /source-companies` lists
+every configured company (enabled or not) for an overview of what's
+being pulled from. Add a new one with `cmd/ingest -add <platform>
+<company-slug>` — there's no "add" endpoint yet, only a manual CLI
+step.
+
 ## Morning email (Slice 11) — scaffold only, not built yet
 
 `GET /internal/digest/users` exists ahead of the real feature: same auth as `/internal/jobs/process` (`X-Internal-Trigger-Secret` / `HEADHUNTER_API_KEY`, 404 when unset), returns `{"users": [{"user_id", "relevant", "above_threshold", "closing_soon"}, ...]}` for every user with at least one search profile who hasn't paused processing. The counts are always zero for now — the actual per-profile aggregation (relevant/above-threshold/closing-soon-window) hasn't been built. Not wired into an n8n workflow yet; do that once the counts are real.
