@@ -73,7 +73,7 @@ func createSearchProfileHandler(m *mediator.Mediator) http.HandlerFunc {
 			Profile: req.toDomain(domain.SearchProfile{}),
 		})
 		if err != nil {
-			writeSearchProfileError(w, err)
+			writeSearchProfileError(w, "search-profiles: create", err)
 			return
 		}
 
@@ -93,7 +93,7 @@ func listSearchProfilesHandler(m *mediator.Mediator) http.HandlerFunc {
 
 		resp, err := mediator.Send[appsp.ListQuery, appsp.ListResponse](r.Context(), m, appsp.ListQuery{UserID: userID})
 		if err != nil {
-			writeSearchProfileError(w, err)
+			writeSearchProfileError(w, "search-profiles: list", err)
 			return
 		}
 
@@ -118,7 +118,7 @@ func getSearchProfileHandler(m *mediator.Mediator) http.HandlerFunc {
 
 		resp, err := mediator.Send[appsp.GetQuery, appsp.GetResponse](r.Context(), m, appsp.GetQuery{UserID: userID, ID: id})
 		if err != nil {
-			writeSearchProfileError(w, err)
+			writeSearchProfileError(w, "search-profiles: get", err)
 			return
 		}
 
@@ -143,7 +143,7 @@ func updateSearchProfileHandler(m *mediator.Mediator) http.HandlerFunc {
 
 		existing, err := mediator.Send[appsp.GetQuery, appsp.GetResponse](r.Context(), m, appsp.GetQuery{UserID: userID, ID: id})
 		if err != nil {
-			writeSearchProfileError(w, err)
+			writeSearchProfileError(w, "search-profiles: update (lookup existing)", err)
 			return
 		}
 
@@ -159,7 +159,7 @@ func updateSearchProfileHandler(m *mediator.Mediator) http.HandlerFunc {
 			Profile: req.toDomain(existing.Profile),
 		})
 		if err != nil {
-			writeSearchProfileError(w, err)
+			writeSearchProfileError(w, "search-profiles: update", err)
 			return
 		}
 
@@ -184,7 +184,7 @@ func deleteSearchProfileHandler(m *mediator.Mediator) http.HandlerFunc {
 
 		_, err = mediator.Send[appsp.DeleteCommand, appsp.DeleteResponse](r.Context(), m, appsp.DeleteCommand{UserID: userID, ID: id})
 		if err != nil {
-			writeSearchProfileError(w, err)
+			writeSearchProfileError(w, "search-profiles: delete", err)
 			return
 		}
 
@@ -192,10 +192,13 @@ func deleteSearchProfileHandler(m *mediator.Mediator) http.HandlerFunc {
 	}
 }
 
-func writeSearchProfileError(w http.ResponseWriter, err error) {
+// writeSearchProfileError maps domain sentinel errors to the HTTP
+// status a client should see. context identifies which handler called
+// this, for the log line on the fallback 500 path.
+func writeSearchProfileError(w http.ResponseWriter, context string, err error) {
 	if errors.Is(err, domain.ErrSearchProfileNotFound) {
 		http.Error(w, "search profile not found", http.StatusNotFound)
 		return
 	}
-	http.Error(w, "internal error", http.StatusInternalServerError)
+	writeInternalError(w, context, err)
 }

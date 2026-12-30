@@ -28,7 +28,7 @@ func grantConsentHandler(m *mediator.Mediator) http.HandlerFunc {
 			Type:   consentType,
 		})
 		if err != nil {
-			http.Error(w, "internal error", http.StatusInternalServerError)
+			writeInternalError(w, "consents: grant", err)
 			return
 		}
 
@@ -51,7 +51,7 @@ func revokeConsentHandler(m *mediator.Mediator) http.HandlerFunc {
 			Type:   consentType,
 		})
 		if err != nil {
-			http.Error(w, "internal error", http.StatusInternalServerError)
+			writeInternalError(w, "consents: revoke", err)
 			return
 		}
 

@@ -40,7 +40,7 @@ func getJobHandler(m *mediator.Mediator) http.HandlerFunc {
 				http.Error(w, "not found", http.StatusNotFound)
 				return
 			}
-			http.Error(w, "internal error", http.StatusInternalServerError)
+			writeInternalError(w, "jobs: get", err)
 			return
 		}
 

@@ -8,6 +8,30 @@ One entry per merged PR. Dates are the merge date (UTC).
 
 ## 2026-12-30
 
+- **#36** Found and fixed the actual "why is there no logging"
+  gap: every HTTP handler's fallback 500 path (16 files, ~22 call
+  sites) silently discarded the real error — never logged it
+  server-side, never surfaced it anywhere — before returning a generic
+  "internal error" to the client. One handler (`updateFeedStatusHandler`)
+  was worse: it leaked the raw error text into the response body
+  instead. Added a shared `writeInternalError` helper (logs via
+  `log.Printf`, then writes the generic response) and routed every
+  call site through it. Net effect: any future 500 on this app will
+  now actually show up in Render's logs with the real underlying
+  error, instead of showing nothing.
+
+- **#36** Found and fixed the root cause of recurring "relation
+  does not exist" errors (CI schema-drift flakiness, live 500s on
+  ordinary GET endpoints): `DATABASE_URL` was pointed at Supabase's
+  Supavisor pooler in **transaction mode** (port 6543), which silently
+  drops session-level state — including our `SET search_path` — between
+  transactions. Reproduced a 30% query failure rate under realistic
+  concurrency on 6543, 0% on **session mode** (port 5432), same code.
+  Fixed in `.env`/docs; **the live Render `DATABASE_URL` and the GitHub
+  Actions `DATABASE_URL` secret still need the same port change — code
+  can't do that part, only the dashboard/secrets settings can.** See
+  `db/pool.go`'s doc comment for the full writeup.
+
 - **#35** Two new ATS adapters: `adp-myjobs` (myjobs.adp.com,
   two-call orgoid-then-list dance) and `adp-workforcenow`
   (workforcenow.adp.com, a different API/schema despite the shared

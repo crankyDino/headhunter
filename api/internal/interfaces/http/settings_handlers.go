@@ -22,7 +22,7 @@ func getMySettingsHandler(m *mediator.Mediator) http.HandlerFunc {
 
 		resp, err := mediator.Send[appaccount.GetSettingsQuery, appaccount.SettingsResponse](r.Context(), m, appaccount.GetSettingsQuery{UserID: userID})
 		if err != nil {
-			http.Error(w, "internal error", http.StatusInternalServerError)
+			writeInternalError(w, "settings: get", err)
 			return
 		}
 
@@ -50,7 +50,7 @@ func patchMySettingsHandler(m *mediator.Mediator) http.HandlerFunc {
 			ProcessingPaused: body.ProcessingPaused,
 		})
 		if err != nil {
-			http.Error(w, "internal error", http.StatusInternalServerError)
+			writeInternalError(w, "settings: update", err)
 			return
 		}
 

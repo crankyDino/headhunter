@@ -27,7 +27,7 @@ func deleteMyAccountHandler(m *mediator.Mediator) http.HandlerFunc {
 
 		_, err := mediator.Send[appaccount.DeleteAccountCommand, appaccount.DeleteAccountResponse](r.Context(), m, appaccount.DeleteAccountCommand{UserID: userID})
 		if err != nil {
-			http.Error(w, "internal error", http.StatusInternalServerError)
+			writeInternalError(w, "account: delete", err)
 			return
 		}
 
@@ -45,7 +45,7 @@ func exportMyDataHandler(m *mediator.Mediator) http.HandlerFunc {
 
 		resp, err := mediator.Send[appaccount.ExportDataQuery, appaccount.ExportDataResponse](r.Context(), m, appaccount.ExportDataQuery{UserID: userID})
 		if err != nil {
-			http.Error(w, "internal error", http.StatusInternalServerError)
+			writeInternalError(w, "account: export", err)
 			return
 		}
 

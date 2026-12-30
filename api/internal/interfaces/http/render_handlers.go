@@ -45,7 +45,7 @@ func renderCVHandler(m *mediator.Mediator) http.HandlerFunc {
 				http.Error(w, "not found", http.StatusNotFound)
 				return
 			}
-			http.Error(w, "internal error", http.StatusInternalServerError)
+			writeInternalError(w, "cv-templates: render", err)
 			return
 		}
 		// The rendered file is a one-shot temp artifact (on-demand
@@ -55,7 +55,7 @@ func renderCVHandler(m *mediator.Mediator) http.HandlerFunc {
 
 		f, err := os.Open(resp.OutPath)
 		if err != nil {
-			http.Error(w, "internal error", http.StatusInternalServerError)
+			writeInternalError(w, "cv-templates: render: open output file", err)
 			return
 		}
 		defer func() { _ = f.Close() }()
