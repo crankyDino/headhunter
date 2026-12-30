@@ -23,7 +23,14 @@ func NewSource(platform string, client *http.Client) (domain.Source, error) {
 		return NewAshbySource(DefaultAshbyBaseURL, client), nil
 	case "workable":
 		return NewWorkableSource(DefaultWorkableBaseURL, client), nil
+	// Two distinct products despite the shared "ADP" name — different
+	// host, different API, different company-slug shape. See each
+	// file's doc comment.
+	case "adp-myjobs":
+		return NewADPMyJobsSource(DefaultADPMyJobsBaseURL, client), nil
+	case "adp-workforcenow":
+		return NewADPWorkforceNowSource(DefaultADPWorkforceNowBaseURL, client), nil
 	default:
-		return nil, fmt.Errorf("ingestion: unknown platform %q (known: greenhouse, lever, ashby, workable)", platform)
+		return nil, fmt.Errorf("ingestion: unknown platform %q (known: greenhouse, lever, ashby, workable, adp-myjobs, adp-workforcenow)", platform)
 	}
 }
