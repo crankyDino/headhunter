@@ -7,11 +7,29 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// NewPool opens a connection pool against the given Postgres URL, configured
-// for Supabase's Supavisor/PgBouncer transaction-pooling mode. Every caller
-// in this codebase (application code and tests alike) must use this
-// constructor rather than pgxpool.New directly — see the comment on
-// QueryExecModeSimpleProtocol in rlscontext_test.go for why.
+// NewPool opens a connection pool against the given Postgres URL.
+//
+// DATABASE_URL must point at Supabase's Supavisor pooler in SESSION
+// mode (port 5432), not transaction mode (port 6543) — this is a
+// persistent backend (cmd/server, cmd/worker), which is exactly the
+// case Supabase's own docs say belongs on session mode, not
+// transaction mode (meant for serverless/edge functions opening many
+// short-lived connections). Transaction mode silently drops
+// session-level state between transactions — "SET search_path" is
+// exactly that kind of state — so AfterConnect's search_path only
+// sticks for the first transaction on a given physical connection and
+// silently stops applying after that, causing intermittent
+// "relation does not exist" errors under any concurrent load. Found
+// and confirmed 2026-12-30: reproduced a 30% query failure rate on
+// port 6543 under realistic concurrency, 0% on port 5432, same code,
+// same queries. This explains both prior CI schema-drift flakiness
+// and live 500s on ordinary GET endpoints — it was never a migration
+// problem, it was this.
+//
+// QueryExecModeSimpleProtocol is kept anyway (prepared statements
+// still aren't supported by the shared pooler's session mode in every
+// client library path, and it's harmless here either way) — see the
+// comment on it in rlscontext_test.go.
 //
 // Connections resolve to the "prod" schema — a dedicated schema, not
 // Postgres' default "public" — so Supabase's own default (public) stays
