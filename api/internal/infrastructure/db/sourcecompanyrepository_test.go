@@ -31,6 +31,40 @@ func TestSourceCompanyRepository_Add_IsIdempotent(t *testing.T) {
 	}
 }
 
+func TestSourceCompanyRepository_List_IncludesDisabled(t *testing.T) {
+	pool := requirePool(t)
+	repo := db.NewSourceCompanyRepository(pool)
+	ctx := context.Background()
+
+	c, err := repo.Add(ctx, "ashby", "test-list-all-co")
+	if err != nil {
+		t.Fatalf("Add: %v", err)
+	}
+	t.Cleanup(func() {
+		_, _ = pool.Exec(context.Background(), `delete from source_companies where id = $1`, c.ID)
+	})
+	if _, err := pool.Exec(ctx, `update source_companies set enabled = false where id = $1`, c.ID); err != nil {
+		t.Fatalf("disable: %v", err)
+	}
+
+	all, err := repo.List(ctx)
+	if err != nil {
+		t.Fatalf("List: %v", err)
+	}
+	var found bool
+	for _, got := range all {
+		if got.ID == c.ID {
+			found = true
+			if got.Enabled {
+				t.Error("expected the disabled company to still have Enabled=false in List's result")
+			}
+		}
+	}
+	if !found {
+		t.Fatal("disabled company missing from List — ListEnabled's filter leaked into List")
+	}
+}
+
 func TestSourceCompanyRepository_ListEnabled_ReturnsOnlyEnabled(t *testing.T) {
 	pool := requirePool(t)
 	repo := db.NewSourceCompanyRepository(pool)

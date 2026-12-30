@@ -7,22 +7,26 @@ import (
 	"context"
 	"log"
 	"net/http"
+	"time"
 
 	appaccount "github.com/crankyDino/headhunter/api/internal/application/account"
 	appcv "github.com/crankyDino/headhunter/api/internal/application/cv"
 	appcvt "github.com/crankyDino/headhunter/api/internal/application/cvtemplate"
 	appdigest "github.com/crankyDino/headhunter/api/internal/application/digest"
 	appfeed "github.com/crankyDino/headhunter/api/internal/application/feed"
+	appingest "github.com/crankyDino/headhunter/api/internal/application/ingestion"
 	appjobs "github.com/crankyDino/headhunter/api/internal/application/jobs"
 	"github.com/crankyDino/headhunter/api/internal/application/ping"
 	apprender "github.com/crankyDino/headhunter/api/internal/application/render"
 	approles "github.com/crankyDino/headhunter/api/internal/application/roles"
 	appsp "github.com/crankyDino/headhunter/api/internal/application/searchprofile"
+	appsourceco "github.com/crankyDino/headhunter/api/internal/application/sourcecompany"
 	"github.com/crankyDino/headhunter/api/internal/domain"
 	"github.com/crankyDino/headhunter/api/internal/infrastructure/agent"
 	"github.com/crankyDino/headhunter/api/internal/infrastructure/auth"
 	"github.com/crankyDino/headhunter/api/internal/infrastructure/config"
 	"github.com/crankyDino/headhunter/api/internal/infrastructure/db"
+	ingestioninfra "github.com/crankyDino/headhunter/api/internal/infrastructure/ingestion"
 	renderinfra "github.com/crankyDino/headhunter/api/internal/infrastructure/render"
 	"github.com/crankyDino/headhunter/api/internal/infrastructure/storage"
 	httpapi "github.com/crankyDino/headhunter/api/internal/interfaces/http"
@@ -37,6 +41,12 @@ import (
 // aren't schema-scoped the way Postgres tables are, so this is done
 // by naming convention instead).
 const cvTemplatesBucket = "cv-templates"
+
+// sourceFactoryFunc adapts a plain function to appingest.SourceFactory,
+// the same way http.HandlerFunc adapts a function to http.Handler.
+type sourceFactoryFunc func(platform string) (domain.Source, error)
+
+func (f sourceFactoryFunc) NewSource(platform string) (domain.Source, error) { return f(platform) }
 
 func main() {
 	cfg, err := config.Load()
@@ -86,6 +96,8 @@ func main() {
 
 	jobRepo := db.NewJobRepository(pool)
 	listingRepo := db.NewListingRepository(pool)
+	sourceCompanyRepo := db.NewSourceCompanyRepository(pool)
+	ingestHTTPClient := &http.Client{Timeout: 15 * time.Second}
 	// Only used by POST /internal/jobs/process (the HTTP-triggered
 	// alternative to cmd/worker). HERMES_API_URL/KEY unset just means
 	// those jobs get marked failed, not that the server won't start.
@@ -94,6 +106,13 @@ func main() {
 	// Same optional-at-startup treatment: no CV_RENDER_CLI_PATH/CHROMIUM_PATH
 	// just means GET /cv-templates/{id}/render fails at the handler.
 	documentRenderer := renderinfra.NewClient(cfg.BunPath, cfg.CVRenderCLIPath, cfg.ChromiumPath)
+
+	// Adapts infrastructure/ingestion.NewSource (a function) to the
+	// application layer's SourceFactory interface — the application
+	// package never imports infrastructure directly (ADR-0001).
+	sourceFactory := sourceFactoryFunc(func(platform string) (domain.Source, error) {
+		return ingestioninfra.NewSource(platform, ingestHTTPClient)
+	})
 
 	m := mediator.New()
 	mediator.Register[ping.Query, ping.Response](m, ping.Handler{})
@@ -133,6 +152,8 @@ func main() {
 	mediator.Register[approles.SuggestRolesQuery, approles.SuggestRolesResponse](m, approles.SuggestRolesHandler{Roles: roleRepo})
 	mediator.Register[appdigest.ListEligibleUsersQuery, appdigest.ListEligibleUsersResponse](m, appdigest.ListEligibleUsersHandler{Digest: digestRepo})
 	mediator.Register[apprender.RenderCVQuery, apprender.RenderCVResponse](m, apprender.RenderCVHandler{Templates: cvTemplateRepo, CVs: cvRepo, Storage: templateStorage, Renderer: documentRenderer})
+	mediator.Register[appingest.TriggerAllCommand, appingest.TriggerAllResponse](m, appingest.TriggerAllHandler{Companies: sourceCompanyRepo, Sources: sourceFactory, Repo: listingRepo, Roles: roleRepo})
+	mediator.Register[appsourceco.ListQuery, appsourceco.ListResponse](m, appsourceco.ListHandler{Companies: sourceCompanyRepo})
 
 	if cfg.InternalTriggerSecret == "" {
 		log.Printf("HEADHUNTER_API_KEY unset: POST /internal/jobs/process is disabled")

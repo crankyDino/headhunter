@@ -8,3 +8,10 @@ returning *;
 select * from source_companies
 where enabled
 order by platform, company_slug;
+
+-- name: ListSourceCompanies :many
+-- All configured companies, enabled or not — for the "what sources are
+-- configured" overview, as opposed to ListEnabledSourceCompanies which
+-- is what actually gets ingested.
+select * from source_companies
+order by platform, company_slug;

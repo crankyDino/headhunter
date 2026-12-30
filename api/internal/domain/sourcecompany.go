@@ -21,4 +21,8 @@ type SourceCompany struct {
 type SourceCompanyRepository interface {
 	Add(ctx context.Context, platform, companySlug string) (SourceCompany, error)
 	ListEnabled(ctx context.Context) ([]SourceCompany, error)
+	// List returns every configured company, enabled or not — for an
+	// overview of what's configured, as opposed to ListEnabled (what
+	// actually gets ingested).
+	List(ctx context.Context) ([]SourceCompany, error)
 }

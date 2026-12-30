@@ -6,6 +6,23 @@ Project-specific changes live here, not in the host's system changelog
 
 One entry per merged PR. Dates are the merge date (UTC).
 
+## 2026-12-30
+
+- **#34** `POST /ingest` + `GET /source-companies`: ingest every
+  enabled source company via a dashboard button instead of only
+  `cmd/ingest -all` from a shell. Normal session auth, not the
+  internal-trigger secret — this is a user clicking a button, not a
+  machine caller. One company failing doesn't stop the rest; each
+  company's result (stored/flagged/error) is reported separately.
+- **#34** Fixed a navigation bug: `/` was hardcoded to the login
+  form regardless of session state, so the logo/footer links always
+  bounced a logged-in user back to a bare login page. Moved the form
+  to `/login` (which itself redirects to `/` if already signed in),
+  made `/` the real dashboard (profiles overview, sources overview,
+  "Pull now" button wired to the new `/ingest`), and moved the
+  header/footer into the root layout so nav + a flush-bottom footer
+  are present on every route, not just the authenticated group.
+
 ## 2026-12-28
 
 - **#33** Search profile edit: `/profiles` now has Edit/Delete per
