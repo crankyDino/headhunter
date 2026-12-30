@@ -8,7 +8,7 @@ One entry per merged PR. Dates are the merge date (UTC).
 
 ## 2026-12-30
 
-- **#PENDING-B** Two new ATS adapters: `adp-myjobs` (myjobs.adp.com,
+- **#35** Two new ATS adapters: `adp-myjobs` (myjobs.adp.com,
   two-call orgoid-then-list dance) and `adp-workforcenow`
   (workforcenow.adp.com, a different API/schema despite the shared
   "ADP" name — company slug is a composite `cid:ccId` since one
