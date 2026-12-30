@@ -27,7 +27,7 @@ import (
 )
 
 func main() {
-	platform := flag.String("platform", "", "ATS platform: greenhouse, lever, ashby, or workable")
+	platform := flag.String("platform", "", "ATS platform: greenhouse, lever, ashby, workable, adp-myjobs, or adp-workforcenow")
 	company := flag.String("company", "", "company slug on that platform's job board")
 	schema := flag.String("schema", "prod", "schema to write to: prod or staging")
 	add := flag.Bool("add", false, "register (platform, company) in source_companies instead of ingesting it now")

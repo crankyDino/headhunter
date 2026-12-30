@@ -11,10 +11,12 @@ import (
 func TestNewSource_KnownPlatforms_ReturnsCorrectType(t *testing.T) {
 	client := &http.Client{}
 	cases := map[string]any{
-		"greenhouse": &ingestion.GreenhouseSource{},
-		"lever":      &ingestion.LeverSource{},
-		"ashby":      &ingestion.AshbySource{},
-		"workable":   &ingestion.WorkableSource{},
+		"greenhouse":       &ingestion.GreenhouseSource{},
+		"lever":            &ingestion.LeverSource{},
+		"ashby":            &ingestion.AshbySource{},
+		"workable":         &ingestion.WorkableSource{},
+		"adp-myjobs":       &ingestion.ADPMyJobsSource{},
+		"adp-workforcenow": &ingestion.ADPWorkforceNowSource{},
 	}
 	for platform, want := range cases {
 		src, err := ingestion.NewSource(platform, client)

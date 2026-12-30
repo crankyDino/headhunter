@@ -8,6 +8,16 @@ One entry per merged PR. Dates are the merge date (UTC).
 
 ## 2026-12-30
 
+- **#35** Two new ATS adapters: `adp-myjobs` (myjobs.adp.com,
+  two-call orgoid-then-list dance) and `adp-workforcenow`
+  (workforcenow.adp.com, a different API/schema despite the shared
+  "ADP" name — company slug is a composite `cid:ccId` since one
+  tenant can have several career centers under one `cid`). Both
+  public, unauthenticated, vendor-exposed endpoints, same standing as
+  Greenhouse/Lever/Ashby/Workable. Verified against real live boards
+  (PepsiCo Beverages North America on myjobs, Klipboard's SA/Kenya
+  career center on Workforce Now) via env-gated live tests, same
+  pattern the other four adapters already use.
 - **#34** `POST /ingest` + `GET /source-companies`: ingest every
   enabled source company via a dashboard button instead of only
   `cmd/ingest -all` from a shell. Normal session auth, not the
