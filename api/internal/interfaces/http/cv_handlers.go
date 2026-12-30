@@ -67,7 +67,7 @@ func createCVHandler(m *mediator.Mediator) http.HandlerFunc {
 			CV:     cv,
 		})
 		if err != nil {
-			writeCVError(w, err)
+			writeCVError(w, "cvs: create", err)
 			return
 		}
 
@@ -101,7 +101,7 @@ func updateCVContentHandler(m *mediator.Mediator) http.HandlerFunc {
 			UserID: userID, ID: id, CV: req.toCV(),
 		})
 		if err != nil {
-			writeCVError(w, err)
+			writeCVError(w, "cvs: update content", err)
 			return
 		}
 
@@ -120,7 +120,7 @@ func listCVsHandler(m *mediator.Mediator) http.HandlerFunc {
 
 		resp, err := mediator.Send[appcv.ListQuery, appcv.ListResponse](r.Context(), m, appcv.ListQuery{UserID: userID})
 		if err != nil {
-			writeCVError(w, err)
+			writeCVError(w, "cvs: list", err)
 			return
 		}
 
@@ -145,7 +145,7 @@ func getCVHandler(m *mediator.Mediator) http.HandlerFunc {
 
 		resp, err := mediator.Send[appcv.GetQuery, appcv.GetResponse](r.Context(), m, appcv.GetQuery{UserID: userID, ID: id})
 		if err != nil {
-			writeCVError(w, err)
+			writeCVError(w, "cvs: get", err)
 			return
 		}
 
@@ -157,14 +157,15 @@ func getCVHandler(m *mediator.Mediator) http.HandlerFunc {
 // writeCVError maps domain sentinel errors to the HTTP status a client
 // should see. ErrCVNotFound always becomes 404, whether the CV genuinely
 // doesn't exist or belongs to another user — the response must never
-// distinguish those two cases (see AGENTS.md rule 3).
-func writeCVError(w http.ResponseWriter, err error) {
+// distinguish those two cases (see AGENTS.md rule 3). context identifies
+// which handler called this, for the log line on the fallback 500 path.
+func writeCVError(w http.ResponseWriter, context string, err error) {
 	switch {
 	case errors.Is(err, domain.ErrCVNotFound):
 		http.Error(w, "cv not found", http.StatusNotFound)
 	case errors.Is(err, domain.ErrCVLimitReached), errors.Is(err, domain.ErrMultipleMasterCVs):
 		http.Error(w, err.Error(), http.StatusConflict)
 	default:
-		http.Error(w, "internal error", http.StatusInternalServerError)
+		writeInternalError(w, context, err)
 	}
 }

@@ -18,7 +18,7 @@ func listRolesHandler(m *mediator.Mediator) http.HandlerFunc {
 
 		resp, err := mediator.Send[approles.ListRolesQuery, approles.ListRolesResponse](r.Context(), m, approles.ListRolesQuery{})
 		if err != nil {
-			http.Error(w, "internal error", http.StatusInternalServerError)
+			writeInternalError(w, "roles: list", err)
 			return
 		}
 
@@ -42,7 +42,7 @@ func suggestRolesHandler(m *mediator.Mediator) http.HandlerFunc {
 
 		resp, err := mediator.Send[approles.SuggestRolesQuery, approles.SuggestRolesResponse](r.Context(), m, approles.SuggestRolesQuery{FreeText: q})
 		if err != nil {
-			http.Error(w, "internal error", http.StatusInternalServerError)
+			writeInternalError(w, "roles: suggest", err)
 			return
 		}
 

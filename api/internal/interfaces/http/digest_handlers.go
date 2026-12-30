@@ -2,7 +2,6 @@ package httpapi
 
 import (
 	"encoding/json"
-	"log"
 	"net/http"
 
 	appdigest "github.com/crankyDino/headhunter/api/internal/application/digest"
@@ -25,8 +24,7 @@ func listDigestEligibleUsersHandler(m *mediator.Mediator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		resp, err := mediator.Send[appdigest.ListEligibleUsersQuery, appdigest.ListEligibleUsersResponse](r.Context(), m, appdigest.ListEligibleUsersQuery{})
 		if err != nil {
-			log.Printf("internal/digest/users: %v", err)
-			http.Error(w, "internal error", http.StatusInternalServerError)
+			writeInternalError(w, "internal/digest/users", err)
 			return
 		}
 

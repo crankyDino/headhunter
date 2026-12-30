@@ -2,7 +2,6 @@ package httpapi
 
 import (
 	"encoding/json"
-	"log"
 	"net/http"
 
 	appingest "github.com/crankyDino/headhunter/api/internal/application/ingestion"
@@ -28,8 +27,7 @@ func triggerIngestHandler(m *mediator.Mediator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		resp, err := mediator.Send[appingest.TriggerAllCommand, appingest.TriggerAllResponse](r.Context(), m, appingest.TriggerAllCommand{})
 		if err != nil {
-			log.Printf("ingest: %v", err)
-			http.Error(w, "internal error", http.StatusInternalServerError)
+			writeInternalError(w, "ingest", err)
 			return
 		}
 
@@ -63,8 +61,7 @@ func listSourceCompaniesHandler(m *mediator.Mediator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		resp, err := mediator.Send[appsourceco.ListQuery, appsourceco.ListResponse](r.Context(), m, appsourceco.ListQuery{})
 		if err != nil {
-			log.Printf("source-companies: %v", err)
-			http.Error(w, "internal error", http.StatusInternalServerError)
+			writeInternalError(w, "source-companies", err)
 			return
 		}
 

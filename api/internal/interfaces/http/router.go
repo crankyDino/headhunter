@@ -5,6 +5,7 @@ package httpapi
 
 import (
 	"encoding/json"
+	"log"
 	"net/http"
 
 	"github.com/crankyDino/headhunter/api/internal/application/ping"
@@ -92,6 +93,12 @@ func healthzHandler(m *mediator.Mediator) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		resp, err := mediator.Send[ping.Query, ping.Response](r.Context(), m, ping.Query{})
 		if err != nil {
+			// /healthz deliberately echoes err in the body (unlike every
+			// other handler) — it's an infra probe, not user-facing API,
+			// and the DB-connectivity detail is exactly what a health
+			// check needs to show. Still logged server-side for
+			// consistency with everything else.
+			log.Printf("healthz: %v", err)
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}

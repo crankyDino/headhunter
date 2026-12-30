@@ -50,7 +50,11 @@ func updateFeedStatusHandler(m *mediator.Mediator) http.HandlerFunc {
 				http.Error(w, "feed entry not found", http.StatusNotFound)
 				return
 			}
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			// Previously leaked err.Error() straight into the response
+			// body (an info-disclosure bug on top of not logging
+			// anything server-side) — fixed to match every other
+			// handler's fallback-500 path.
+			writeInternalError(w, "feed: update status", err)
 			return
 		}
 
@@ -78,7 +82,7 @@ func getFeedHandler(m *mediator.Mediator) http.HandlerFunc {
 			SearchProfileID: id,
 		})
 		if err != nil {
-			writeSearchProfileError(w, err)
+			writeSearchProfileError(w, "feed: get", err)
 			return
 		}
 

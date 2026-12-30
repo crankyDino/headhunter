@@ -67,7 +67,7 @@ func uploadCVTemplateHandler(m *mediator.Mediator) http.HandlerFunc {
 			Body:        body,
 		})
 		if err != nil {
-			http.Error(w, "internal error", http.StatusInternalServerError)
+			writeInternalError(w, "cv-templates: upload", err)
 			return
 		}
 
@@ -87,7 +87,7 @@ func listCVTemplatesHandler(m *mediator.Mediator) http.HandlerFunc {
 
 		resp, err := mediator.Send[appcvt.ListQuery, appcvt.ListResponse](r.Context(), m, appcvt.ListQuery{UserID: userID})
 		if err != nil {
-			http.Error(w, "internal error", http.StatusInternalServerError)
+			writeInternalError(w, "cv-templates: list", err)
 			return
 		}
 
@@ -121,7 +121,7 @@ func deleteCVTemplateHandler(m *mediator.Mediator) http.HandlerFunc {
 				http.Error(w, "cv template not found", http.StatusNotFound)
 				return
 			}
-			http.Error(w, "internal error", http.StatusInternalServerError)
+			writeInternalError(w, "cv-templates: delete", err)
 			return
 		}
 
