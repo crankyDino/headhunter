@@ -8,7 +8,7 @@ One entry per merged PR. Dates are the merge date (UTC).
 
 ## 2026-12-30
 
-- **#PENDING-C** Found and fixed the root cause of recurring "relation
+- **#36** Found and fixed the root cause of recurring "relation
   does not exist" errors (CI schema-drift flakiness, live 500s on
   ordinary GET endpoints): `DATABASE_URL` was pointed at Supabase's
   Supavisor pooler in **transaction mode** (port 6543), which silently
